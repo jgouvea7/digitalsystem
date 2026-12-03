@@ -1,15 +1,55 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { CreateCostumerDto } from './dto/create-costumer.dto';
-import { UpdateCostumerDto } from './dto/update-costumer.dto';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Costumer } from './entities/costumer.entity';
+import * as bcrypt from "bcrypt"
+import { Repository } from 'typeorm';
+
 
 @Injectable()
 export class CostumersService {
-  create(createCostumerDto: CreateCostumerDto) {
-    return 'This action adds a new costumer';
+  constructor(
+    @InjectRepository(Costumer) private readonly costumerRepository: Repository<Costumer>,
+  ) {}
+
+  async create(costumerDto: CreateCostumerDto) {
+    const costumer = await this.costumerRepository.findOne({
+      where: { email: costumerDto.email }
+    })
+
+    if(costumer) {
+      throw new ConflictException("E-mail já cadastrado")
+    }
+
+    const hashedPassword = await bcrypt.hash(costumerDto.password, 12)
+
+    return await this.costumerRepository.save({
+      name: costumerDto.name,
+      email: costumerDto.email,
+      password: hashedPassword
+    })
+  }
+
+  findAll() {
+    return this.costumerRepository.find()
+  }
+
+  findOne(id: string) {
+    return this.costumerRepository.findOne({
+      where: {userId: id}
+    })
   }
 
 
-  remove(id: number) {
-    return `This action removes a #${id} costumer`;
+  async remove(id: string) {
+    const costumer = await this.costumerRepository.findOne({
+      where: {userId: id}
+    })
+
+    if(!costumer) {
+      throw new NotFoundException("Usuário não encontrado")
+    }
+
+    return this.costumerRepository.delete(id)
   }
 }
