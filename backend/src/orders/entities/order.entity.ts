@@ -1,4 +1,5 @@
 import { Costumer } from "src/costumers/entities/costumer.entity";
+import { Payment } from "src/payments/entities/payment.entity";
 import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from "typeorm";
 import { OrderItem } from "./order-item.entity";
 
@@ -24,4 +25,7 @@ export class Order {
         cascade: true,
     })
     items!: OrderItem[]
+
+    @OneToMany(() => Payment, (payment) => payment.order)
+    payments!: Payment[]
 }

@@ -26,7 +26,10 @@ export class CostumersService {
     return await this.costumerRepository.save({
       name: costumerDto.name,
       email: costumerDto.email,
-      password: hashedPassword
+      password: hashedPassword,
+      document: costumerDto.document,
+      documentType: costumerDto.documentType,
+      phone: costumerDto.phone
     })
   }
 

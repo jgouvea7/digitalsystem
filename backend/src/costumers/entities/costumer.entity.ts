@@ -15,6 +15,15 @@ export class Costumer {
     @Column()
     password!: string;
 
+    @Column({ nullable: true })
+    document?: string;
+
+    @Column({ nullable: true })
+    documentType?: string;
+
+    @Column({ nullable: true })
+    phone?: string;
+
     @CreateDateColumn({ type: "timestamp", precision: 3})
     createdAt!: Date
 

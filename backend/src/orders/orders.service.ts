@@ -80,6 +80,14 @@ export class OrdersService {
     return this.orderRepository.save(order)
   }
 
+  async updateStatus(id: string, status: string) {
+    const order = await this.findOne(id)
+
+    order.status = status
+
+    return this.orderRepository.save(order)
+  }
+
   async remove(id: string) {
     const order = await this.findOne(id)
 

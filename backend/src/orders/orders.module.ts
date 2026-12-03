@@ -11,5 +11,6 @@ import { OrdersController } from './orders.controller';
   imports: [TypeOrmModule.forFeature([Order, OrderItem, Costumer, Product])],
   controllers: [OrdersController],
   providers: [OrdersService],
+  exports: [OrdersService],
 })
 export class OrdersModule {}
