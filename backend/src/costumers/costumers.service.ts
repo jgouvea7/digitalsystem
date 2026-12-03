@@ -33,16 +33,18 @@ export class CostumersService {
     })
   }
 
-  findAll() {
-    return this.costumerRepository.find()
+  findAll(userId: string) {
+    return this.costumerRepository.find({
+      where: { userId }
+    })
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, requesterId?: string) {
     const costumer = await this.costumerRepository.findOne({
       where: {userId: id}
     })
 
-    if(!costumer) {
+    if(!costumer || (requesterId && costumer.userId !== requesterId)) {
       throw new NotFoundException("Costumer não encontrado")
     }
 
@@ -50,15 +52,9 @@ export class CostumersService {
   }
 
 
-  async remove(id: string) {
-    const costumer = await this.costumerRepository.findOne({
-      where: {userId: id}
-    })
+  async remove(id: string, requesterId?: string) {
+    const costumer = await this.findOne(id, requesterId)
 
-    if(!costumer) {
-      throw new NotFoundException("Usuário não encontrado")
-    }
-
-    return this.costumerRepository.delete(id)
+    return this.costumerRepository.delete(costumer.userId)
   }
 }
