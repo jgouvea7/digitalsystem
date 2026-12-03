@@ -17,9 +17,9 @@ export class OrdersService {
     @InjectRepository(Product) private readonly productRepository: Repository<Product>,
   ) {}
 
-  async create(createOrderDto: CreateOrderDto) {
+  async create(userId: string, createOrderDto: CreateOrderDto) {
     const costumer = await this.costumerRepository.findOne({
-      where: { userId: createOrderDto.userId }
+      where: { userId }
     })
 
     if(!costumer) {
@@ -29,7 +29,7 @@ export class OrdersService {
     const products = await this.findProducts(createOrderDto.items)
 
     const order = this.orderRepository.create({
-      status: createOrderDto.status ?? "PENDING",
+      status: "PENDING",
       userId: costumer.userId,
       items: products.map((product) => this.orderItemRepository.create({
         productId: product.productId,
@@ -39,31 +39,28 @@ export class OrdersService {
     return this.orderRepository.save(order)
   }
 
-  findAll() {
+  findAll(userId: string) {
     return this.orderRepository.find({
+      where: { userId },
       relations: { items: true }
     })
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, userId?: string) {
     const order = await this.orderRepository.findOne({
       where: { orderId: id },
       relations: { items: true }
     })
 
-    if(!order) {
+    if(!order || (userId && order.userId !== userId)) {
       throw new NotFoundException("Pedido não encontrado")
     }
 
     return order
   }
 
-  async update(id: string, updateOrderDto: UpdateOrderDto) {
-    const order = await this.findOne(id)
-
-    if(updateOrderDto.status) {
-      order.status = updateOrderDto.status
-    }
+  async update(id: string, userId: string, updateOrderDto: UpdateOrderDto) {
+    const order = await this.findOne(id, userId)
 
     if(updateOrderDto.items) {
       const products = await this.findProducts(updateOrderDto.items)
@@ -88,8 +85,8 @@ export class OrdersService {
     return this.orderRepository.save(order)
   }
 
-  async remove(id: string) {
-    const order = await this.findOne(id)
+  async remove(id: string, userId: string) {
+    const order = await this.findOne(id, userId)
 
     return this.orderRepository.delete(order.orderId)
   }

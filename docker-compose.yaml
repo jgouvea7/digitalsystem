@@ -7,4 +7,26 @@ services:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=postgres
       - POSTGRES_DB=digitalsystem
-    
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d digitalsystem"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USERNAME=postgres
+      - DB_PASSWORD=postgres
+      - DB_NAME=digitalsystem
+      - PORT=3000
+    depends_on:
+      db:
+        condition: service_healthy

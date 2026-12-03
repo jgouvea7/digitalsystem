@@ -8,7 +8,7 @@ import { CreatePaymentDto } from './dto/create-payment.dto';
 import { Payment } from './entities/payment.entity';
 import { PagsmileService } from './pagsmile.service';
 
-interface PagsmileNotification {
+export interface PagsmileNotification {
   trade_no: string;
   out_trade_no: string;
   trade_status: string;
@@ -23,11 +23,11 @@ export class PaymentsService {
     private readonly pagsmileService: PagsmileService,
   ) {}
 
-  async create(createPaymentDto: CreatePaymentDto) {
-    const order = await this.ordersService.findOne(createPaymentDto.orderId)
+  async create(userId: string, createPaymentDto: CreatePaymentDto) {
+    const order = await this.ordersService.findOne(createPaymentDto.orderId, userId)
 
     const costumer = await this.costumerRepository.findOne({
-      where: { userId: order.userId }
+      where: { userId }
     })
 
     if(!costumer) {
@@ -71,7 +71,7 @@ export class PaymentsService {
     return payment
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, userId: string) {
     const payment = await this.paymentRepository.findOne({
       where: { paymentId: id }
     })
@@ -79,6 +79,8 @@ export class PaymentsService {
     if(!payment) {
       throw new NotFoundException("Pagamento não encontrado")
     }
+
+    await this.ordersService.findOne(payment.orderId, userId)
 
     return payment
   }

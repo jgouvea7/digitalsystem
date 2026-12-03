@@ -3,7 +3,5 @@ export class CreateOrderItemDto {
 }
 
 export class CreateOrderDto {
-    userId!: string;
-    status?: string;
     items!: CreateOrderItemDto[];
 }
