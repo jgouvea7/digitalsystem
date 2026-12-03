@@ -33,7 +33,9 @@ describe('ProductsController', () => {
   it('delega a criação para o serviço', async () => {
     productsService.create.mockResolvedValue({ productId: 'product-id' });
 
-    await expect(controller.create(dto)).resolves.toEqual({ productId: 'product-id' });
+    await expect(controller.create(dto)).resolves.toEqual({
+      productId: 'product-id',
+    });
     expect(productsService.create).toHaveBeenCalledWith(dto);
   });
 
@@ -47,14 +49,18 @@ describe('ProductsController', () => {
   it('delega a busca por id para o serviço', async () => {
     productsService.findOne.mockResolvedValue({ productId: 'product-id' });
 
-    await expect(controller.findOne('product-id')).resolves.toEqual({ productId: 'product-id' });
+    await expect(controller.findOne('product-id')).resolves.toEqual({
+      productId: 'product-id',
+    });
     expect(productsService.findOne).toHaveBeenCalledWith('product-id');
   });
 
   it('delega a remoção para o serviço', async () => {
     productsService.remove.mockResolvedValue({ deleted: true });
 
-    await expect(controller.remove('product-id')).resolves.toEqual({ deleted: true });
+    await expect(controller.remove('product-id')).resolves.toEqual({
+      deleted: true,
+    });
     expect(productsService.remove).toHaveBeenCalledWith('product-id');
   });
 });

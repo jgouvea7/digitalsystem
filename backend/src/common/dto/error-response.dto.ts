@@ -11,6 +11,9 @@ export class ErrorResponseDto {
   })
   message!: string | string[];
 
-  @ApiProperty({ example: 'Bad Request', description: 'Descrição curta do erro' })
+  @ApiProperty({
+    example: 'Bad Request',
+    description: 'Descrição curta do erro',
+  })
   error!: string;
 }

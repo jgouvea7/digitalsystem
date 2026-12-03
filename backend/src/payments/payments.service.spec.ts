@@ -20,8 +20,15 @@ interface PaymentsServicePrivate {
     userId: string,
     orderId: string,
   ) => Promise<{ created: boolean; order: Order; payment: Payment }>;
-  processPayment: (paymentId: string, order: Order, costumer: Costumer) => Promise<Payment>;
-  resolvePayment: (paymentId: string, retry: () => Promise<Payment>) => Promise<Payment>;
+  processPayment: (
+    paymentId: string,
+    order: Order,
+    costumer: Costumer,
+  ) => Promise<Payment>;
+  resolvePayment: (
+    paymentId: string,
+    retry: () => Promise<Payment>,
+  ) => Promise<Payment>;
   applyGatewayResult: (
     manager: EntityManager,
     payment: Payment,
@@ -109,7 +116,9 @@ describe('PaymentsService', () => {
       ...overrides,
     }) as Payment;
 
-  const gatewayResponse = (overrides: Partial<PagsmilePayin> = {}): PagsmilePayin => ({
+  const gatewayResponse = (
+    overrides: Partial<PagsmilePayin> = {},
+  ): PagsmilePayin => ({
     code: '10000',
     msg: 'ok',
     trade_no: 'trade-id',
@@ -123,20 +132,24 @@ describe('PaymentsService', () => {
   beforeEach(() => {
     jest.resetAllMocks();
 
-    dataSource.transaction.mockImplementation(async (callback: (entityManager: EntityManager) => unknown) => {
-      return callback(manager as unknown as EntityManager);
-    });
+    dataSource.transaction.mockImplementation(
+      async (callback: (entityManager: EntityManager) => unknown) => {
+        return callback(manager as unknown as EntityManager);
+      },
+    );
     manager.save.mockImplementation(async (data) => data);
     manager.create.mockImplementation((_entity, data) => data);
     manager.update.mockResolvedValue({ affected: 1 });
     manager.query.mockResolvedValue([]);
-    configService.get.mockImplementation((key: string, defaultValue?: unknown) => {
-      if (key === 'PAGSMILE_RECONCILE_DELAY_MS') {
-        return '0';
-      }
+    configService.get.mockImplementation(
+      (key: string, defaultValue?: unknown) => {
+        if (key === 'PAGSMILE_RECONCILE_DELAY_MS') {
+          return '0';
+        }
 
-      return defaultValue;
-    });
+        return defaultValue;
+      },
+    );
 
     service = new PaymentsService(
       paymentRepository as unknown as Repository<Payment>,
@@ -153,17 +166,20 @@ describe('PaymentsService', () => {
     it('retorna NotFound quando o cliente não existe', async () => {
       costumerRepository.findOne.mockResolvedValue(null);
 
-      await expect(service.create('user-id', { orderId: 'order-id' })).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
+      await expect(
+        service.create('user-id', { orderId: 'order-id' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it('retorna BadRequest quando o cliente não possui documento', async () => {
-      costumerRepository.findOne.mockResolvedValue({ ...costumer, document: undefined });
+      costumerRepository.findOne.mockResolvedValue({
+        ...costumer,
+        document: undefined,
+      });
 
-      await expect(service.create('user-id', { orderId: 'order-id' })).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
+      await expect(
+        service.create('user-id', { orderId: 'order-id' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
 
     it('retorna pagamento bloqueante sem chamar o gateway', async () => {
@@ -197,7 +213,9 @@ describe('PaymentsService', () => {
       jest.spyOn(privateService, 'processPayment').mockResolvedValue(processed);
       const markUnknown = jest.spyOn(privateService, 'markUnknown');
 
-      await expect(service.create('user-id', { orderId: 'order-id' })).resolves.toBe(processed);
+      await expect(
+        service.create('user-id', { orderId: 'order-id' }),
+      ).resolves.toBe(processed);
       expect(markUnknown).not.toHaveBeenCalled();
     });
 
@@ -211,9 +229,13 @@ describe('PaymentsService', () => {
         payment: processed,
       });
       jest.spyOn(privateService, 'processPayment').mockRejectedValue(error);
-      const markUnknown = jest.spyOn(privateService, 'markUnknown').mockResolvedValue();
+      const markUnknown = jest
+        .spyOn(privateService, 'markUnknown')
+        .mockResolvedValue();
 
-      await expect(service.create('user-id', { orderId: 'order-id' })).rejects.toBe(error);
+      await expect(
+        service.create('user-id', { orderId: 'order-id' }),
+      ).rejects.toBe(error);
       expect(markUnknown).toHaveBeenCalledWith(processed.paymentId);
     });
   });
@@ -222,17 +244,21 @@ describe('PaymentsService', () => {
     it('retorna NotFound quando o pagamento não existe', async () => {
       paymentRepository.findOne.mockResolvedValue(null);
 
-      await expect(service.findOne('missing', 'user-id')).rejects.toBeInstanceOf(NotFoundException);
+      await expect(
+        service.findOne('missing', 'user-id'),
+      ).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it('valida o ownership pelo pedido', async () => {
       const payment = makePayment();
       paymentRepository.findOne.mockResolvedValue(payment);
-      ordersService.findOne.mockRejectedValue(new NotFoundException('Pedido não encontrado'));
-
-      await expect(service.findOne(payment.paymentId, 'outro')).rejects.toBeInstanceOf(
-        NotFoundException,
+      ordersService.findOne.mockRejectedValue(
+        new NotFoundException('Pedido não encontrado'),
       );
+
+      await expect(
+        service.findOne(payment.paymentId, 'outro'),
+      ).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it('retorna o pagamento do dono', async () => {
@@ -240,7 +266,9 @@ describe('PaymentsService', () => {
       paymentRepository.findOne.mockResolvedValue(payment);
       ordersService.findOne.mockResolvedValue(makeOrder());
 
-      await expect(service.findOne(payment.paymentId, 'user-id')).resolves.toBe(payment);
+      await expect(service.findOne(payment.paymentId, 'user-id')).resolves.toBe(
+        payment,
+      );
     });
   });
 
@@ -271,22 +299,30 @@ describe('PaymentsService', () => {
 
     it('retorna BadRequest sem identificador do pagamento', async () => {
       await expect(
-        service.handleNotification('sig', rawBody, notification({ trade_no: undefined, out_trade_no: undefined })),
+        service.handleNotification(
+          'sig',
+          rawBody,
+          notification({ trade_no: undefined, out_trade_no: undefined }),
+        ),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
     it('retorna BadRequest com status inválido', async () => {
       await expect(
-        service.handleNotification('sig', rawBody, notification({ trade_status: 'INVALID' })),
+        service.handleNotification(
+          'sig',
+          rawBody,
+          notification({ trade_status: 'INVALID' }),
+        ),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
     it('retorna sucesso para pagamento desconhecido sem alterar dados', async () => {
       manager.findOne.mockResolvedValue(null);
 
-      await expect(service.handleNotification('sig', rawBody, notification())).resolves.toBe(
-        'success',
-      );
+      await expect(
+        service.handleNotification('sig', rawBody, notification()),
+      ).resolves.toBe('success');
       expect(manager.save).not.toHaveBeenCalled();
     });
 
@@ -294,7 +330,11 @@ describe('PaymentsService', () => {
       manager.findOne.mockResolvedValue(makePayment({ outTradeNo: 'outro' }));
 
       await expect(
-        service.handleNotification('sig', rawBody, notification({ out_trade_no: 'order-id' })),
+        service.handleNotification(
+          'sig',
+          rawBody,
+          notification({ out_trade_no: 'order-id' }),
+        ),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
@@ -302,7 +342,11 @@ describe('PaymentsService', () => {
       manager.findOne.mockResolvedValue(makePayment({ tradeNo: 'outro' }));
 
       await expect(
-        service.handleNotification('sig', rawBody, notification({ trade_no: 'trade-id' })),
+        service.handleNotification(
+          'sig',
+          rawBody,
+          notification({ trade_no: 'trade-id' }),
+        ),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
@@ -310,7 +354,11 @@ describe('PaymentsService', () => {
       manager.findOne.mockResolvedValue(makePayment());
 
       await expect(
-        service.handleNotification('sig', rawBody, notification({ amount: '99.99' })),
+        service.handleNotification(
+          'sig',
+          rawBody,
+          notification({ amount: '99.99' }),
+        ),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
@@ -318,26 +366,39 @@ describe('PaymentsService', () => {
       manager.findOne.mockResolvedValue(makePayment());
 
       await expect(
-        service.handleNotification('sig', rawBody, notification({ currency: 'USD' })),
+        service.handleNotification(
+          'sig',
+          rawBody,
+          notification({ currency: 'USD' }),
+        ),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
     it('ignora transição inválida e confirma a notificação', async () => {
-      manager.findOne.mockResolvedValue(makePayment({ status: PaymentStatus.SUCCESS }));
+      manager.findOne.mockResolvedValue(
+        makePayment({ status: PaymentStatus.SUCCESS }),
+      );
 
       await expect(
-        service.handleNotification('sig', rawBody, notification({ trade_status: PaymentStatus.PROCESSING })),
+        service.handleNotification(
+          'sig',
+          rawBody,
+          notification({ trade_status: PaymentStatus.PROCESSING }),
+        ),
       ).resolves.toBe('success');
       expect(manager.save).not.toHaveBeenCalled();
     });
 
     it('aplica SUCCESS, grava paidAt e atualiza o pedido', async () => {
-      const payment = makePayment({ status: PaymentStatus.PROCESSING, paidAt: undefined });
+      const payment = makePayment({
+        status: PaymentStatus.PROCESSING,
+        paidAt: undefined,
+      });
       manager.findOne.mockResolvedValue(payment);
 
-      await expect(service.handleNotification('sig', rawBody, notification())).resolves.toBe(
-        'success',
-      );
+      await expect(
+        service.handleNotification('sig', rawBody, notification()),
+      ).resolves.toBe('success');
 
       expect(payment.status).toBe(PaymentStatus.SUCCESS);
       expect(payment.paidAt).toBeDefined();
@@ -378,7 +439,10 @@ describe('PaymentsService', () => {
     });
 
     it('continua reconciliando após falha de um pagamento', async () => {
-      queryBuilder.getMany.mockResolvedValue([makePayment(), makePayment({ paymentId: 'payment-2' })]);
+      queryBuilder.getMany.mockResolvedValue([
+        makePayment(),
+        makePayment({ paymentId: 'payment-2' }),
+      ]);
       const reconcileSpy = jest
         .spyOn(privateService, 'reconcilePayment')
         .mockRejectedValueOnce(new Error('falha'))
@@ -396,7 +460,9 @@ describe('PaymentsService', () => {
       await privateService.reconcilePayment('payment-id');
       expect(pagsmileService.queryPayin).not.toHaveBeenCalled();
 
-      manager.findOne.mockResolvedValueOnce(makePayment({ status: PaymentStatus.SUCCESS }));
+      manager.findOne.mockResolvedValueOnce(
+        makePayment({ status: PaymentStatus.SUCCESS }),
+      );
       await privateService.reconcilePayment('payment-id');
       expect(pagsmileService.queryPayin).not.toHaveBeenCalled();
     });
@@ -447,14 +513,14 @@ describe('PaymentsService', () => {
   describe('reservePayment', () => {
     it('retorna NotFound quando o pedido não existe ou é de outro usuário', async () => {
       manager.findOne.mockResolvedValue(null);
-      await expect(privateService.reservePayment('user-id', 'order-id')).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
+      await expect(
+        privateService.reservePayment('user-id', 'order-id'),
+      ).rejects.toBeInstanceOf(NotFoundException);
 
       manager.findOne.mockResolvedValue(makeOrder({ userId: 'outro' }));
-      await expect(privateService.reservePayment('user-id', 'order-id')).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
+      await expect(
+        privateService.reservePayment('user-id', 'order-id'),
+      ).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it('retorna pagamento bloqueante existente', async () => {
@@ -462,7 +528,9 @@ describe('PaymentsService', () => {
       manager.findOne.mockResolvedValue(makeOrder());
       manager.find.mockResolvedValue([blocking]);
 
-      await expect(privateService.reservePayment('user-id', 'order-id')).resolves.toEqual({
+      await expect(
+        privateService.reservePayment('user-id', 'order-id'),
+      ).resolves.toEqual({
         created: false,
         order: expect.anything(),
         payment: blocking,
@@ -470,12 +538,14 @@ describe('PaymentsService', () => {
     });
 
     it('retorna Conflict quando o pedido já foi pago', async () => {
-      manager.findOne.mockResolvedValue(makeOrder({ status: PaymentStatus.SUCCESS }));
+      manager.findOne.mockResolvedValue(
+        makeOrder({ status: PaymentStatus.SUCCESS }),
+      );
       manager.find.mockResolvedValue([]);
 
-      await expect(privateService.reservePayment('user-id', 'order-id')).rejects.toBeInstanceOf(
-        ConflictException,
-      );
+      await expect(
+        privateService.reservePayment('user-id', 'order-id'),
+      ).rejects.toBeInstanceOf(ConflictException);
     });
 
     it('cria primeira tentativa com outTradeNo igual ao pedido', async () => {
@@ -505,7 +575,9 @@ describe('PaymentsService', () => {
           ] as Order['items'],
         }),
       );
-      manager.find.mockResolvedValue([makePayment({ attempt: 1, status: PaymentStatus.EXPIRED })]);
+      manager.find.mockResolvedValue([
+        makePayment({ attempt: 1, status: PaymentStatus.EXPIRED }),
+      ]);
 
       const result = await privateService.reservePayment('user-id', 'order-id');
 
@@ -518,9 +590,9 @@ describe('PaymentsService', () => {
       manager.findOne.mockResolvedValue(makeOrder({ items: [] }));
       manager.find.mockResolvedValue([]);
 
-      await expect(privateService.reservePayment('user-id', 'order-id')).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
+      await expect(
+        privateService.reservePayment('user-id', 'order-id'),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 
@@ -552,14 +624,20 @@ describe('PaymentsService', () => {
         .spyOn(privateService, 'applyGatewayResult')
         .mockResolvedValue(payment);
 
-      await privateService.processPayment(payment.paymentId, makeOrder(), costumer);
+      await privateService.processPayment(
+        payment.paymentId,
+        makeOrder(),
+        costumer,
+      );
 
       expect(applySpy).toHaveBeenCalledWith(manager, payment, response);
     });
 
     it('recupera pagamento via query quando createPayin falha', async () => {
       const payment = makePayment({ status: PaymentStatus.UNKNOWN });
-      const recovered = gatewayResponse({ trade_status: PaymentStatus.SUCCESS });
+      const recovered = gatewayResponse({
+        trade_status: PaymentStatus.SUCCESS,
+      });
       manager.findOne.mockResolvedValue(payment);
       pagsmileService.createPayin.mockRejectedValue(new Error('timeout'));
       jest.spyOn(privateService, 'tryQueryPayin').mockResolvedValue(recovered);
@@ -567,7 +645,11 @@ describe('PaymentsService', () => {
         .spyOn(privateService, 'applyGatewayResult')
         .mockResolvedValue(payment);
 
-      await privateService.processPayment(payment.paymentId, makeOrder(), costumer);
+      await privateService.processPayment(
+        payment.paymentId,
+        makeOrder(),
+        costumer,
+      );
 
       expect(applySpy).toHaveBeenCalledWith(manager, payment, recovered);
     });
@@ -600,7 +682,9 @@ describe('PaymentsService', () => {
       manager.findOne.mockResolvedValue(payment);
       const retry = jest.fn();
 
-      await expect(privateService.resolvePayment(payment.paymentId, retry)).resolves.toBe(payment);
+      await expect(
+        privateService.resolvePayment(payment.paymentId, retry),
+      ).resolves.toBe(payment);
       expect(pagsmileService.queryPayin).not.toHaveBeenCalled();
       expect(retry).not.toHaveBeenCalled();
     });
@@ -644,7 +728,9 @@ describe('PaymentsService', () => {
       pagsmileService.queryPayin.mockResolvedValue(null);
       const retry = jest.fn();
 
-      await expect(privateService.resolvePayment(payment.paymentId, retry)).resolves.toBe(payment);
+      await expect(
+        privateService.resolvePayment(payment.paymentId, retry),
+      ).resolves.toBe(payment);
       expect(retry).not.toHaveBeenCalled();
     });
   });
@@ -674,7 +760,10 @@ describe('PaymentsService', () => {
     });
 
     it('aplica SUCCESS e atualiza pedido', async () => {
-      const payment = makePayment({ status: PaymentStatus.PROCESSING, paidAt: undefined });
+      const payment = makePayment({
+        status: PaymentStatus.PROCESSING,
+        paidAt: undefined,
+      });
       const response = gatewayResponse({
         trade_status: PaymentStatus.SUCCESS,
         qr_code: 'qr',
@@ -700,7 +789,10 @@ describe('PaymentsService', () => {
     });
 
     it('grava dados do gateway sem atualizar o pedido quando o status não muda', async () => {
-      const payment = makePayment({ status: PaymentStatus.PROCESSING, qrCode: 'qr-antigo' });
+      const payment = makePayment({
+        status: PaymentStatus.PROCESSING,
+        qrCode: 'qr-antigo',
+      });
       const response = gatewayResponse({
         trade_status: PaymentStatus.PROCESSING,
         pay_url: 'https://pay',
@@ -741,22 +833,30 @@ describe('PaymentsService', () => {
     });
 
     it('retorna BadRequest para valor inválido', () => {
-      expect(() => privateService.orderAmount(makeOrder({ items: [] }))).toThrow(
-        BadRequestException,
-      );
+      expect(() =>
+        privateService.orderAmount(makeOrder({ items: [] })),
+      ).toThrow(BadRequestException);
     });
 
     it('valida amount e currency da notificação', () => {
       const payment = makePayment();
 
       expect(() =>
-        privateService.assertAmountMatches(payment, { trade_status: 'SUCCESS', amount: '99.99' }),
+        privateService.assertAmountMatches(payment, {
+          trade_status: 'SUCCESS',
+          amount: '99.99',
+        }),
       ).toThrow(BadRequestException);
       expect(() =>
-        privateService.assertAmountMatches(payment, { trade_status: 'SUCCESS', currency: 'USD' }),
+        privateService.assertAmountMatches(payment, {
+          trade_status: 'SUCCESS',
+          currency: 'USD',
+        }),
       ).toThrow(BadRequestException);
       expect(() =>
-        privateService.assertAmountMatches(payment, { trade_status: 'SUCCESS' }),
+        privateService.assertAmountMatches(payment, {
+          trade_status: 'SUCCESS',
+        }),
       ).not.toThrow();
     });
 

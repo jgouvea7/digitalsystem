@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Headers, HttpCode, Param, Post, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  Param,
+  Post,
+  Req,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -34,10 +43,22 @@ export class PaymentsController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Cria um pagamento PagSmile para um pedido' })
   @ApiCreatedResponse({ type: PaymentResponseDto })
-  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Cliente sem documento ou valor inválido' })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token ausente ou inválido' })
-  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Cliente ou pedido não encontrado' })
-  @ApiTooManyRequestsResponse({ type: ErrorResponseDto, description: 'Limite de 10 requisições por minuto' })
+  @ApiBadRequestResponse({
+    type: ErrorResponseDto,
+    description: 'Cliente sem documento ou valor inválido',
+  })
+  @ApiUnauthorizedResponse({
+    type: ErrorResponseDto,
+    description: 'Token ausente ou inválido',
+  })
+  @ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'Cliente ou pedido não encontrado',
+  })
+  @ApiTooManyRequestsResponse({
+    type: ErrorResponseDto,
+    description: 'Limite de 10 requisições por minuto',
+  })
   create(
     @CurrentUser() user: AuthenticatedUser,
     @Body() createPaymentDto: CreatePaymentDto,
@@ -48,10 +69,20 @@ export class PaymentsController {
   @Get(':id')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Busca um pagamento pelo ID' })
-  @ApiParam({ name: 'id', description: 'ID do pagamento (UUID)', format: 'uuid' })
+  @ApiParam({
+    name: 'id',
+    description: 'ID do pagamento (UUID)',
+    format: 'uuid',
+  })
   @ApiOkResponse({ type: PaymentResponseDto })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token ausente ou inválido' })
-  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Pagamento ou pedido não encontrado' })
+  @ApiUnauthorizedResponse({
+    type: ErrorResponseDto,
+    description: 'Token ausente ou inválido',
+  })
+  @ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'Pagamento ou pedido não encontrado',
+  })
   findOne(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.paymentsService.findOne(id, user.userId);
   }
@@ -69,13 +100,23 @@ export class PaymentsController {
     description: 'Notificação processada',
     schema: { type: 'string', example: 'success' },
   })
-  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Notificação inválida' })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Assinatura inválida' })
+  @ApiBadRequestResponse({
+    type: ErrorResponseDto,
+    description: 'Notificação inválida',
+  })
+  @ApiUnauthorizedResponse({
+    type: ErrorResponseDto,
+    description: 'Assinatura inválida',
+  })
   notification(
     @Headers('pagsmile-signature') signature: string,
     @Req() request: RawBodyRequest<Request>,
     @Body() body: PagsmileNotificationDto,
   ) {
-    return this.paymentsService.handleNotification(signature, request.rawBody, body);
+    return this.paymentsService.handleNotification(
+      signature,
+      request.rawBody,
+      body,
+    );
   }
 }

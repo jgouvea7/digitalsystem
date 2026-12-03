@@ -1,4 +1,8 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { QueryFailedError, Repository } from 'typeorm';
 import { Product } from './entities/product.entity';
 import { ProductsService } from './products.service';
@@ -27,34 +31,45 @@ describe('ProductsService', () => {
   it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])(
     'retorna BadRequest para preço inválido (%s)',
     async (price) => {
-      await expect(service.create({ name: 'Produto', price })).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
+      await expect(
+        service.create({ name: 'Produto', price }),
+      ).rejects.toBeInstanceOf(BadRequestException);
     },
   );
 
   it('normaliza o preço com duas casas decimais', async () => {
-    (productRepository.save as jest.Mock).mockImplementation((data) => Promise.resolve(data));
+    (productRepository.save as jest.Mock).mockImplementation((data) =>
+      Promise.resolve(data),
+    );
 
     const result = await service.create({ name: 'Produto', price: 12.3 });
 
-    expect(productRepository.save).toHaveBeenCalledWith({ name: 'Produto', price: '12.30' });
+    expect(productRepository.save).toHaveBeenCalledWith({
+      name: 'Produto',
+      price: '12.30',
+    });
     expect(result.price).toBe('12.30');
   });
 
   it('aceita preço zero', async () => {
-    (productRepository.save as jest.Mock).mockImplementation((data) => Promise.resolve(data));
+    (productRepository.save as jest.Mock).mockImplementation((data) =>
+      Promise.resolve(data),
+    );
 
-    await expect(service.create({ name: 'Grátis', price: 0 })).resolves.toEqual({
-      name: 'Grátis',
-      price: '0.00',
-    });
+    await expect(service.create({ name: 'Grátis', price: 0 })).resolves.toEqual(
+      {
+        name: 'Grátis',
+        price: '0.00',
+      },
+    );
   });
 
   it('retorna NotFound ao buscar produto inexistente', async () => {
     (productRepository.findOne as jest.Mock).mockResolvedValue(null);
 
-    await expect(service.findOne('missing')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.findOne('missing')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('remove produto existente', async () => {
@@ -72,7 +87,9 @@ describe('ProductsService', () => {
       new QueryFailedError('DELETE', [], { code: '23503' }),
     );
 
-    await expect(service.remove(product.productId)).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.remove(product.productId)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
   });
 
   it('repropaga erros que não são de chave estrangeira', async () => {

@@ -23,7 +23,9 @@ describe('Swagger (e2e)', () => {
   });
 
   it('serve a documentação OpenAPI', async () => {
-    const response = await request(app.getHttpServer()).get('/docs-json').expect(200);
+    const response = await request(app.getHttpServer())
+      .get('/docs-json')
+      .expect(200);
 
     expect(response.body.openapi).toMatch(/^3\./);
     expect(response.body.info.title).toBe('Digital System API');
@@ -45,7 +47,9 @@ describe('Swagger (e2e)', () => {
   });
 
   it('serve a interface Swagger UI', async () => {
-    const response = await request(app.getHttpServer()).get('/docs').expect(200);
+    const response = await request(app.getHttpServer())
+      .get('/docs')
+      .expect(200);
 
     expect(response.headers['content-type']).toContain('text/html');
   });

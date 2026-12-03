@@ -51,7 +51,9 @@ describe('CostumersService', () => {
     (costumerRepository.findOne as jest.Mock).mockResolvedValue(null);
     (bcrypt.hash as jest.Mock).mockResolvedValue('hash-gerado');
     (costumerRepository.create as jest.Mock).mockImplementation((data) => data);
-    (costumerRepository.save as jest.Mock).mockImplementation((data) => Promise.resolve(data));
+    (costumerRepository.save as jest.Mock).mockImplementation((data) =>
+      Promise.resolve(data),
+    );
 
     const result = await service.create({
       name: 'Cliente',
@@ -70,30 +72,36 @@ describe('CostumersService', () => {
   it('lista apenas o cliente informado', async () => {
     await service.findAll('user-id');
 
-    expect(costumerRepository.find).toHaveBeenCalledWith({ where: { userId: 'user-id' } });
+    expect(costumerRepository.find).toHaveBeenCalledWith({
+      where: { userId: 'user-id' },
+    });
   });
 
   it('retorna NotFound quando o cliente não existe', async () => {
     (costumerRepository.findOne as jest.Mock).mockResolvedValue(null);
 
-    await expect(service.findOne('missing')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.findOne('missing')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('retorna NotFound quando o solicitante não é o dono', async () => {
     (costumerRepository.findOne as jest.Mock).mockResolvedValue(costumer);
 
-    await expect(service.findOne(costumer.userId, 'outro-user')).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      service.findOne(costumer.userId, 'outro-user'),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('retorna Conflict ao remover cliente com pedidos', async () => {
     (costumerRepository.findOne as jest.Mock).mockResolvedValue(costumer);
-    (orderRepository.findOne as jest.Mock).mockResolvedValue({ orderId: 'order-id' });
+    (orderRepository.findOne as jest.Mock).mockResolvedValue({
+      orderId: 'order-id',
+    });
 
-    await expect(service.remove(costumer.userId, costumer.userId)).rejects.toBeInstanceOf(
-      ConflictException,
-    );
+    await expect(
+      service.remove(costumer.userId, costumer.userId),
+    ).rejects.toBeInstanceOf(ConflictException);
     expect(costumerRepository.delete).not.toHaveBeenCalled();
   });
 

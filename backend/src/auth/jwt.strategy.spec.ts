@@ -9,7 +9,9 @@ describe('JwtStrategy', () => {
   it('mapeia o payload JWT para o usuário autenticado', () => {
     const strategy = new JwtStrategy(configService);
 
-    expect(strategy.validate({ sub: 'user-id', email: 'user@example.com' })).toEqual({
+    expect(
+      strategy.validate({ sub: 'user-id', email: 'user@example.com' }),
+    ).toEqual({
       userId: 'user-id',
       email: 'user@example.com',
     });

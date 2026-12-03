@@ -26,7 +26,10 @@ export class ProductsController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Cadastra um produto' })
   @ApiCreatedResponse({ type: ProductResponseDto })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token ausente ou inválido' })
+  @ApiUnauthorizedResponse({
+    type: ErrorResponseDto,
+    description: 'Token ausente ou inválido',
+  })
   create(@Body() createProductDto: CreateProductDto) {
     return this.productsService.create(createProductDto);
   }
@@ -44,7 +47,10 @@ export class ProductsController {
   @ApiOperation({ summary: 'Busca um produto pelo ID' })
   @ApiParam({ name: 'id', description: 'ID do produto (UUID)', format: 'uuid' })
   @ApiOkResponse({ type: ProductResponseDto })
-  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Produto não encontrado' })
+  @ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'Produto não encontrado',
+  })
   findOne(@Param('id') id: string) {
     return this.productsService.findOne(id);
   }
@@ -54,9 +60,18 @@ export class ProductsController {
   @ApiOperation({ summary: 'Remove um produto sem pedidos vinculados' })
   @ApiParam({ name: 'id', description: 'ID do produto (UUID)', format: 'uuid' })
   @ApiOkResponse({ type: DeleteResponseDto })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token ausente ou inválido' })
-  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Produto não encontrado' })
-  @ApiConflictResponse({ type: ErrorResponseDto, description: 'Produto possui pedidos vinculados' })
+  @ApiUnauthorizedResponse({
+    type: ErrorResponseDto,
+    description: 'Token ausente ou inválido',
+  })
+  @ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'Produto não encontrado',
+  })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'Produto possui pedidos vinculados',
+  })
   remove(@Param('id') id: string) {
     return this.productsService.remove(id);
   }

@@ -18,7 +18,9 @@ const configValues: Record<string, string> = {
 };
 
 const configService = {
-  get: jest.fn((key: string, defaultValue?: string) => configValues[key] ?? defaultValue),
+  get: jest.fn(
+    (key: string, defaultValue?: string) => configValues[key] ?? defaultValue,
+  ),
 } as unknown as ConfigService;
 
 const order = {
@@ -59,10 +61,20 @@ describe('PagsmileService', () => {
   describe('createPayin', () => {
     it('envia os dados do pedido com Basic Auth e timestamp', async () => {
       fetchMock.mockResolvedValue(
-        jsonResponse({ code: '10000', msg: 'ok', trade_no: 'trade-id', trade_status: 'PROCESSING' }),
+        jsonResponse({
+          code: '10000',
+          msg: 'ok',
+          trade_no: 'trade-id',
+          trade_status: 'PROCESSING',
+        }),
       );
 
-      const result = await service.createPayin(order, costumer, '12.34', 'out-trade-id');
+      const result = await service.createPayin(
+        order,
+        costumer,
+        '12.34',
+        'out-trade-id',
+      );
 
       expect(result.trade_no).toBe('trade-id');
       expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -123,7 +135,10 @@ describe('PagsmileService', () => {
 
     it.each([400, 422])('retorna BadRequest para HTTP %s', async (status) => {
       fetchMock.mockResolvedValue(
-        jsonResponse({ code: '40002', msg: 'erro', sub_msg: 'dados inválidos' }, status),
+        jsonResponse(
+          { code: '40002', msg: 'erro', sub_msg: 'dados inválidos' },
+          status,
+        ),
       );
 
       await expect(
@@ -131,17 +146,25 @@ describe('PagsmileService', () => {
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
-    it.each([401, 403])('retorna ServiceUnavailable para HTTP %s', async (status) => {
-      fetchMock.mockResolvedValue(jsonResponse({ code: '40001', msg: 'auth' }, status));
+    it.each([401, 403])(
+      'retorna ServiceUnavailable para HTTP %s',
+      async (status) => {
+        fetchMock.mockResolvedValue(
+          jsonResponse({ code: '40001', msg: 'auth' }, status),
+        );
 
-      await expect(
-        service.createPayin(order, costumer, '12.34', 'out-trade-id'),
-      ).rejects.toBeInstanceOf(ServiceUnavailableException);
-    });
+        await expect(
+          service.createPayin(order, costumer, '12.34', 'out-trade-id'),
+        ).rejects.toBeInstanceOf(ServiceUnavailableException);
+      },
+    );
 
     it('retorna BadGateway para outros erros do gateway', async () => {
       fetchMock.mockResolvedValue(
-        jsonResponse({ code: '50000', msg: 'erro interno', sub_msg: 'falha' }, 500),
+        jsonResponse(
+          { code: '50000', msg: 'erro interno', sub_msg: 'falha' },
+          500,
+        ),
       );
 
       await expect(
@@ -150,7 +173,9 @@ describe('PagsmileService', () => {
     });
 
     it('retorna BadGateway quando o código de sucesso não é 10000', async () => {
-      fetchMock.mockResolvedValue(jsonResponse({ code: '40002', msg: 'falha' }, 200));
+      fetchMock.mockResolvedValue(
+        jsonResponse({ code: '40002', msg: 'falha' }, 200),
+      );
 
       await expect(
         service.createPayin(order, costumer, '12.34', 'out-trade-id'),
@@ -161,52 +186,80 @@ describe('PagsmileService', () => {
   describe('queryPayin', () => {
     it('retorna null quando o trade não existe', async () => {
       fetchMock.mockResolvedValue(
-        jsonResponse({ code: '40002', sub_code: 'not-exist', msg: 'not found' }, 200),
+        jsonResponse(
+          { code: '40002', sub_code: 'not-exist', msg: 'not found' },
+          200,
+        ),
       );
 
       await expect(service.queryPayin('out-trade-id')).resolves.toBeNull();
     });
 
     it('retorna o pagamento quando encontrado', async () => {
-      const payload = { code: '10000', msg: 'ok', trade_no: 'trade-id', trade_status: 'SUCCESS' };
+      const payload = {
+        code: '10000',
+        msg: 'ok',
+        trade_no: 'trade-id',
+        trade_status: 'SUCCESS',
+      };
       fetchMock.mockResolvedValue(jsonResponse(payload));
 
-      await expect(service.queryPayin('out-trade-id')).resolves.toEqual(payload);
+      await expect(service.queryPayin('out-trade-id')).resolves.toEqual(
+        payload,
+      );
     });
   });
 
   describe('verifyNotificationSignature', () => {
     const rawBody = Buffer.from(JSON.stringify({ trade_status: 'SUCCESS' }));
     const signatureFor = (timestamp: number) => {
-      const hmac = createHmac('sha256', 'security-key').update(rawBody).digest('hex');
+      const hmac = createHmac('sha256', 'security-key')
+        .update(rawBody)
+        .digest('hex');
       return `t=${timestamp},v2=${hmac}`;
     };
 
     it('aceita assinatura válida dentro da janela de tempo', () => {
       const now = Math.floor(Date.now() / 1000);
-      expect(service.verifyNotificationSignature(signatureFor(now), rawBody)).toBe(true);
+      expect(
+        service.verifyNotificationSignature(signatureFor(now), rawBody),
+      ).toBe(true);
     });
 
     it('rejeita assinatura ausente', () => {
-      expect(service.verifyNotificationSignature(undefined, rawBody)).toBe(false);
-      expect(service.verifyNotificationSignature('t=1,v2=abc', undefined)).toBe(false);
+      expect(service.verifyNotificationSignature(undefined, rawBody)).toBe(
+        false,
+      );
+      expect(service.verifyNotificationSignature('t=1,v2=abc', undefined)).toBe(
+        false,
+      );
     });
 
     it('rejeita assinatura malformada', () => {
-      expect(service.verifyNotificationSignature('invalida', rawBody)).toBe(false);
-      expect(service.verifyNotificationSignature('t=1,v2=zz', rawBody)).toBe(false);
+      expect(service.verifyNotificationSignature('invalida', rawBody)).toBe(
+        false,
+      );
+      expect(service.verifyNotificationSignature('t=1,v2=zz', rawBody)).toBe(
+        false,
+      );
     });
 
     it('rejeita HMAC incorreto', () => {
       const now = Math.floor(Date.now() / 1000);
-      const hmac = createHmac('sha256', 'outra-chave').update(rawBody).digest('hex');
+      const hmac = createHmac('sha256', 'outra-chave')
+        .update(rawBody)
+        .digest('hex');
 
-      expect(service.verifyNotificationSignature(`t=${now},v2=${hmac}`, rawBody)).toBe(false);
+      expect(
+        service.verifyNotificationSignature(`t=${now},v2=${hmac}`, rawBody),
+      ).toBe(false);
     });
 
     it('rejeita assinatura fora da janela de 5 minutos', () => {
       const stale = Math.floor(Date.now() / 1000) - 301;
-      expect(service.verifyNotificationSignature(signatureFor(stale), rawBody)).toBe(false);
+      expect(
+        service.verifyNotificationSignature(signatureFor(stale), rawBody),
+      ).toBe(false);
     });
   });
 });

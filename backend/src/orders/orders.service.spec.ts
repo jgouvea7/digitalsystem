@@ -1,4 +1,8 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { Costumer } from 'src/costumers/entities/costumer.entity';
 import { Payment } from 'src/payments/entities/payment.entity';
@@ -70,9 +74,11 @@ describe('OrdersService', () => {
   beforeEach(() => {
     jest.resetAllMocks();
 
-    dataSource.transaction.mockImplementation(async (callback: (entityManager: EntityManager) => unknown) => {
-      return callback(manager as unknown as EntityManager);
-    });
+    dataSource.transaction.mockImplementation(
+      async (callback: (entityManager: EntityManager) => unknown) => {
+        return callback(manager as unknown as EntityManager);
+      },
+    );
 
     manager.create.mockImplementation((_entity, data) => data);
     manager.save.mockImplementation(async (data) => data);
@@ -98,16 +104,18 @@ describe('OrdersService', () => {
       costumerRepository.findOne.mockResolvedValue(null);
 
       await expect(
-        service.create('user-id', { items: [{ productId: product.productId }] }),
+        service.create('user-id', {
+          items: [{ productId: product.productId }],
+        }),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it('retorna BadRequest quando não há itens', async () => {
       costumerRepository.findOne.mockResolvedValue(costumer);
 
-      await expect(service.create('user-id', { items: [] })).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
+      await expect(
+        service.create('user-id', { items: [] }),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
 
     it('retorna NotFound quando algum produto não existe', async () => {
@@ -115,7 +123,9 @@ describe('OrdersService', () => {
       productRepository.findBy.mockResolvedValue([]);
 
       await expect(
-        service.create('user-id', { items: [{ productId: product.productId }] }),
+        service.create('user-id', {
+          items: [{ productId: product.productId }],
+        }),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
@@ -132,7 +142,9 @@ describe('OrdersService', () => {
 
       expect(result.status).toBe('PENDING');
       expect(result.userId).toBe(costumer.userId);
-      expect(result.items).toEqual([{ productId: product.productId, unitPrice: product.price }]);
+      expect(result.items).toEqual([
+        { productId: product.productId, unitPrice: product.price },
+      ]);
     });
   });
 
@@ -147,30 +159,35 @@ describe('OrdersService', () => {
 
   it('retorna NotFound para pedido inexistente ou de outro usuário', async () => {
     orderRepository.findOne.mockResolvedValue(null);
-    await expect(service.findOne('missing')).rejects.toBeInstanceOf(NotFoundException);
-
-    orderRepository.findOne.mockResolvedValue({ ...order, userId: 'outro' } as Order);
-    await expect(service.findOne(order.orderId, 'user-id')).rejects.toBeInstanceOf(
+    await expect(service.findOne('missing')).rejects.toBeInstanceOf(
       NotFoundException,
     );
+
+    orderRepository.findOne.mockResolvedValue({
+      ...order,
+      userId: 'outro',
+    } as Order);
+    await expect(
+      service.findOne(order.orderId, 'user-id'),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   describe('update', () => {
     it('retorna NotFound quando o pedido não pertence ao usuário', async () => {
       manager.findOne.mockResolvedValue({ ...order, userId: 'outro' });
 
-      await expect(service.update(order.orderId, 'user-id', {})).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
+      await expect(
+        service.update(order.orderId, 'user-id', {}),
+      ).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it('retorna Conflict quando há pagamento bloqueante', async () => {
       manager.findOne.mockResolvedValue({ ...order, items: [] });
       paymentRepository.findOne.mockResolvedValue({ status: 'SUCCESS' });
 
-      await expect(service.update(order.orderId, 'user-id', {})).rejects.toBeInstanceOf(
-        ConflictException,
-      );
+      await expect(
+        service.update(order.orderId, 'user-id', {}),
+      ).rejects.toBeInstanceOf(ConflictException);
     });
 
     it('permite atualizar quando o pagamento está EXPIRED', async () => {
@@ -185,7 +202,9 @@ describe('OrdersService', () => {
       });
 
       expect(manager.remove).toHaveBeenCalledWith([existingItem]);
-      expect(result.items).toEqual([{ productId: product.productId, unitPrice: product.price }]);
+      expect(result.items).toEqual([
+        { productId: product.productId, unitPrice: product.price },
+      ]);
     });
 
     it('retorna BadRequest ao atualizar sem itens', async () => {
@@ -201,9 +220,9 @@ describe('OrdersService', () => {
   describe('remove', () => {
     it('retorna NotFound quando o pedido não existe ou é de outro usuário', async () => {
       manager.findOne.mockResolvedValueOnce(null);
-      await expect(service.remove(order.orderId, 'user-id')).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
+      await expect(
+        service.remove(order.orderId, 'user-id'),
+      ).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it('retorna Conflict quando o pedido possui pagamento', async () => {
@@ -211,9 +230,9 @@ describe('OrdersService', () => {
         .mockResolvedValueOnce(order)
         .mockResolvedValueOnce({ paymentId: 'payment-id' });
 
-      await expect(service.remove(order.orderId, 'user-id')).rejects.toBeInstanceOf(
-        ConflictException,
-      );
+      await expect(
+        service.remove(order.orderId, 'user-id'),
+      ).rejects.toBeInstanceOf(ConflictException);
       expect(manager.delete).not.toHaveBeenCalled();
     });
 
@@ -222,7 +241,9 @@ describe('OrdersService', () => {
 
       await service.remove(order.orderId, 'user-id');
 
-      expect(manager.delete).toHaveBeenNthCalledWith(1, OrderItem, { orderId: order.orderId });
+      expect(manager.delete).toHaveBeenNthCalledWith(1, OrderItem, {
+        orderId: order.orderId,
+      });
       expect(manager.delete).toHaveBeenNthCalledWith(2, Order, order.orderId);
     });
   });
@@ -230,15 +251,17 @@ describe('OrdersService', () => {
   it('updateStatus retorna NotFound quando nenhum pedido é afetado', async () => {
     orderRepository.update.mockResolvedValue({ affected: 0 });
 
-    await expect(service.updateStatus(order.orderId, 'SUCCESS')).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      service.updateStatus(order.orderId, 'SUCCESS'),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('updateStatus atualiza o pedido existente', async () => {
     orderRepository.update.mockResolvedValue({ affected: 1 });
 
-    await expect(service.updateStatus(order.orderId, 'SUCCESS')).resolves.toBeUndefined();
+    await expect(
+      service.updateStatus(order.orderId, 'SUCCESS'),
+    ).resolves.toBeUndefined();
     expect(orderRepository.update).toHaveBeenCalledWith(
       { orderId: order.orderId },
       { status: 'SUCCESS' },
