@@ -25,7 +25,7 @@ export class CostumersService {
 
     const hashedPassword = await bcrypt.hash(costumerDto.password, 12)
 
-    return await this.costumerRepository.save({
+    const newCostumer = this.costumerRepository.create({
       name: costumerDto.name,
       email: costumerDto.email,
       password: hashedPassword,
@@ -33,6 +33,8 @@ export class CostumersService {
       documentType: costumerDto.documentType,
       phone: costumerDto.phone
     })
+
+    return await this.costumerRepository.save(newCostumer)
   }
 
   findAll(userId: string) {
