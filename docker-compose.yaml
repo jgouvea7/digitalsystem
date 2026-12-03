@@ -20,6 +20,8 @@ services:
     restart: unless-stopped
     ports:
       - "3000:3000"
+    env_file:
+      - ./backend/.env
     environment:
       - DB_HOST=db
       - DB_PORT=5432
@@ -27,6 +29,7 @@ services:
       - DB_PASSWORD=postgres
       - DB_NAME=digitalsystem
       - PORT=3000
+      - TZ=${TZ:-America/Sao_Paulo}
     depends_on:
       db:
         condition: service_healthy

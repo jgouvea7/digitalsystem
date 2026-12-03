@@ -1,4 +1,4 @@
-import { BadGatewayException, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { BadGatewayException, BadRequestException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { Costumer } from 'src/costumers/entities/costumer.entity';
@@ -20,15 +20,17 @@ export interface PagsmilePayin {
 
 @Injectable()
 export class PagsmileService {
+  private readonly logger = new Logger(PagsmileService.name)
+
   constructor(
     private readonly configService: ConfigService,
   ) {}
 
-  async createPayin(order: Order, costumer: Costumer, amount: string) {
+  async createPayin(order: Order, costumer: Costumer, amount: string, outTradeNo: string) {
     return this.request('/trade/pay', {
       app_id: this.appId,
       method: 'PIX',
-      out_trade_no: order.orderId,
+      out_trade_no: outTradeNo,
       notify_url: this.notifyUrl,
       timestamp: this.timestamp(),
       subject: `Pedido ${order.orderId}`,
@@ -52,7 +54,7 @@ export class PagsmileService {
       app_id: this.appId,
       timestamp: this.timestamp(),
       out_trade_no: outTradeNo,
-    })
+    }, true)
   }
 
   verifyNotificationSignature(signature: string | undefined, rawBody: Buffer | undefined) {
@@ -86,7 +88,9 @@ export class PagsmileService {
     return Math.abs(now - Number(timestamp)) <= 300
   }
 
-  private async request(path: string, body: Record<string, unknown>) {
+  private async request(path: string, body: Record<string, unknown>, allowNotExist?: false): Promise<PagsmilePayin>
+  private async request(path: string, body: Record<string, unknown>, allowNotExist: true): Promise<PagsmilePayin | null>
+  private async request(path: string, body: Record<string, unknown>, allowNotExist = false): Promise<PagsmilePayin | null> {
     const authorization = Buffer.from(`${this.appId}:${this.securityKey}`).toString('base64')
 
     let response: Response
@@ -101,7 +105,8 @@ export class PagsmileService {
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(10000),
       })
-    } catch {
+    } catch (error) {
+      this.logger.error(`Falha ao conectar no PagSmile (${path}): ${this.errorMessage(error)}`)
       throw new ServiceUnavailableException('Falha ao conectar no PagSmile')
     }
 
@@ -114,10 +119,28 @@ export class PagsmileService {
     }
 
     if(!response.ok || data.code !== '10000') {
+      this.logger.warn(`PagSmile ${path} retornou HTTP ${response.status} code=${data.code} sub_code=${data.sub_code ?? '-'}`)
+
+      if(allowNotExist && data.sub_code === 'not-exist') {
+        return null
+      }
+
+      if(response.status === 400 || response.status === 422) {
+        throw new BadRequestException(data.sub_msg ?? data.msg ?? 'Requisição inválida ao PagSmile')
+      }
+
+      if(response.status === 401 || response.status === 403) {
+        throw new ServiceUnavailableException('Falha de autenticação no PagSmile')
+      }
+
       throw new BadGatewayException(data.sub_msg ?? data.msg ?? 'Erro no PagSmile')
     }
 
     return data
+  }
+
+  private errorMessage(error: unknown) {
+    return error instanceof Error ? error.message : String(error)
   }
 
   private get appId() {
@@ -155,9 +178,20 @@ export class PagsmileService {
   }
 
   private timestamp() {
-    const now = new Date()
-    const pad = (value: number) => value.toString().padStart(2, '0')
+    const timeZone = this.configService.get<string>('PAGSMILE_TIMEZONE', 'America/Sao_Paulo')
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(new Date())
 
-    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
+    const value = (type: string) => parts.find((part) => part.type === type)?.value ?? '00'
+
+    return `${value('year')}-${value('month')}-${value('day')} ${value('hour')}:${value('minute')}:${value('second')}`
   }
 }
