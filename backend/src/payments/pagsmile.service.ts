@@ -1,0 +1,163 @@
+import { BadGatewayException, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { createHmac, timingSafeEqual } from 'crypto';
+import { Costumer } from 'src/costumers/entities/costumer.entity';
+import { Order } from 'src/orders/entities/order.entity';
+
+export interface PagsmilePayin {
+  code: string;
+  msg: string;
+  sub_code?: string;
+  sub_msg?: string;
+  trade_no?: string;
+  out_trade_no?: string;
+  trade_status?: string;
+  qr_code?: string;
+  qr_code_url?: string;
+  qr_code_img?: string;
+  pay_url?: string;
+}
+
+@Injectable()
+export class PagsmileService {
+  constructor(
+    private readonly configService: ConfigService,
+  ) {}
+
+  async createPayin(order: Order, costumer: Costumer, amount: string) {
+    return this.request('/trade/pay', {
+      app_id: this.appId,
+      method: 'PIX',
+      out_trade_no: order.orderId,
+      notify_url: this.notifyUrl,
+      timestamp: this.timestamp(),
+      subject: `Pedido ${order.orderId}`,
+      content: 'Compra de ebooks',
+      order_amount: amount,
+      order_currency: 'BRL',
+      buyer_id: costumer.userId,
+      customer: {
+        name: costumer.name,
+        email: costumer.email,
+        identify: {
+          type: costumer.documentType,
+          number: costumer.document,
+        },
+      },
+    })
+  }
+
+  async queryPayin(outTradeNo: string) {
+    return this.request('/trade/query', {
+      app_id: this.appId,
+      timestamp: this.timestamp(),
+      out_trade_no: outTradeNo,
+    })
+  }
+
+  verifyNotificationSignature(signature: string | undefined, rawBody: Buffer | undefined) {
+    if(!signature || !rawBody) {
+      return false
+    }
+
+    const parts = signature.split(',').map((part) => part.trim())
+    const timestamp = parts.find((part) => part.startsWith('t='))?.slice(2)
+    const received = parts.find((part) => part.startsWith('v2='))?.slice(3)
+
+    if(!timestamp || !received) {
+      return false
+    }
+
+    const expected = createHmac('sha256', this.securityKey).update(rawBody).digest('hex')
+
+    const receivedBuffer = Buffer.from(received, 'hex')
+    const expectedBuffer = Buffer.from(expected, 'hex')
+
+    if(receivedBuffer.length !== expectedBuffer.length) {
+      return false
+    }
+
+    if(!timingSafeEqual(receivedBuffer, expectedBuffer)) {
+      return false
+    }
+
+    const now = Math.floor(Date.now() / 1000)
+
+    return Math.abs(now - Number(timestamp)) <= 300
+  }
+
+  private async request(path: string, body: Record<string, unknown>) {
+    const authorization = Buffer.from(`${this.appId}:${this.securityKey}`).toString('base64')
+
+    let response: Response
+
+    try {
+      response = await fetch(`${this.baseUrl}${path}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json; charset=UTF-8',
+          Authorization: `Basic ${authorization}`,
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(10000),
+      })
+    } catch {
+      throw new ServiceUnavailableException('Falha ao conectar no PagSmile')
+    }
+
+    let data: PagsmilePayin
+
+    try {
+      data = (await response.json()) as PagsmilePayin
+    } catch {
+      throw new BadGatewayException('Resposta inválida do PagSmile')
+    }
+
+    if(!response.ok || data.code !== '10000') {
+      throw new BadGatewayException(data.sub_msg ?? data.msg ?? 'Erro no PagSmile')
+    }
+
+    return data
+  }
+
+  private get appId() {
+    const appId = this.configService.get<string>('PAGSMILE_APP_ID')
+
+    if(!appId) {
+      throw new ServiceUnavailableException('PAGSMILE_APP_ID não configurado')
+    }
+
+    return appId
+  }
+
+  private get securityKey() {
+    const securityKey = this.configService.get<string>('PAGSMILE_SECURITY_KEY')
+
+    if(!securityKey) {
+      throw new ServiceUnavailableException('PAGSMILE_SECURITY_KEY não configurado')
+    }
+
+    return securityKey
+  }
+
+  private get baseUrl() {
+    return this.configService.get<string>('PAGSMILE_BASE_URL', 'https://gateway-test.pagsmile.com')
+  }
+
+  private get notifyUrl() {
+    const notifyUrl = this.configService.get<string>('PAGSMILE_NOTIFY_URL')
+
+    if(!notifyUrl) {
+      throw new ServiceUnavailableException('PAGSMILE_NOTIFY_URL não configurado')
+    }
+
+    return notifyUrl
+  }
+
+  private timestamp() {
+    const now = new Date()
+    const pad = (value: number) => value.toString().padStart(2, '0')
+
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
+  }
+}
