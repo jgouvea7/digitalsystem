@@ -34,10 +34,16 @@ export class CostumersService {
     return this.costumerRepository.find()
   }
 
-  findOne(id: string) {
-    return this.costumerRepository.findOne({
+  async findOne(id: string) {
+    const costumer = await this.costumerRepository.findOne({
       where: {userId: id}
     })
+
+    if(!costumer) {
+      throw new NotFoundException("Costumer não encontrado")
+    }
+
+    return costumer;
   }
 
 
