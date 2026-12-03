@@ -33,7 +33,7 @@ import { AuthModule } from './auth/auth.module';
         password: config.get<string>('DB_PASSWORD', 'postgres'),
         database: config.get<string>('DB_NAME', 'digitalsystem'),
         autoLoadEntities: true,
-        synchronize: true,
+        synchronize: config.get('NODE_ENV') === 'test',
       }),
     }),
     CostumersModule,
