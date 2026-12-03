@@ -65,4 +65,4 @@ Execute `npm test -- --runInBand`, `npm run test:e2e -- --runInBand`, `npm run b
 
 ## Uso de inteligência artificial
 
-Foi utilizado o DeepSeek para apoio no desenvolvimento, testes e aceleração na entrega, e o Codex para analisar o projeto, indetificar lacunas de validação, segurança, sugerir melhorias, revisar contrator e organizar o README.
+Foi utilizado o DeepSeek para apoio no desenvolvimento, testes e aceleração na entrega, e o Codex para analisar o projeto, indetificar lacunas de validação, segurança, sugerir melhorias, revisar contratos e organizar o README.
