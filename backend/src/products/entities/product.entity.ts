@@ -11,6 +11,6 @@ export class Product {
     @Column({ type: "numeric", precision: 10, scale: 2})
     price!: string;
 
-    @CreateDateColumn({ type: "timestamp", precision: 3})
+    @CreateDateColumn({ type: "timestamptz", precision: 3})
     createdAt!: Date;
 }

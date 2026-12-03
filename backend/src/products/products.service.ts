@@ -1,8 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { CreateProductDto } from './dto/create-product.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Product } from './entities/product.entity';
-import { Repository } from 'typeorm';
+import { QueryFailedError, Repository } from 'typeorm';
 
 @Injectable()
 export class ProductsService {
@@ -11,7 +11,7 @@ export class ProductsService {
   ) {}
   
   async create(productDto: CreateProductDto) {
-    const price = await this.parsePrice(productDto.price);
+    const price = this.parsePrice(productDto.price);
 
     return await this.productRepository.save({
       name: productDto.name,
@@ -36,16 +36,30 @@ export class ProductsService {
   }
 
   async remove(id: string) {
-    const product = await this.productRepository.findOne({
-      where: { productId: id}
-    })
+    const product = await this.findOne(id)
 
-    if(!product) {
-      throw new NotFoundException("Produto não encontrado")
+    try {
+      return await this.productRepository.delete(product.productId)
+    } catch (error) {
+      if(this.isForeignKeyError(error)) {
+        throw new ConflictException("Produto possui pedidos vinculados")
+      }
+
+      throw error
     }
   }
 
-  private parsePrice(value: number): Number {
+  private isForeignKeyError(error: unknown) {
+    if(!(error instanceof QueryFailedError)) {
+      return false
+    }
+
+    const driverError = error.driverError as { code?: string } | undefined
+
+    return driverError?.code === '23503'
+  }
+
+  private parsePrice(value: number): number {
     const price = Number(value);
 
     if(!Number.isFinite(price) || price < 0) {

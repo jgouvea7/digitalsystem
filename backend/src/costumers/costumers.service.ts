@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { CreateCostumerDto } from './dto/create-costumer.dto';
 import { InjectRepository } from '@nestjs/typeorm';
+import { Order } from 'src/orders/entities/order.entity';
 import { Costumer } from './entities/costumer.entity';
 import * as bcrypt from "bcrypt"
 import { Repository } from 'typeorm';
@@ -10,6 +11,7 @@ import { Repository } from 'typeorm';
 export class CostumersService {
   constructor(
     @InjectRepository(Costumer) private readonly costumerRepository: Repository<Costumer>,
+    @InjectRepository(Order) private readonly orderRepository: Repository<Order>,
   ) {}
 
   async create(costumerDto: CreateCostumerDto) {
@@ -54,6 +56,13 @@ export class CostumersService {
 
   async remove(id: string, requesterId?: string) {
     const costumer = await this.findOne(id, requesterId)
+    const order = await this.orderRepository.findOne({
+      where: { userId: costumer.userId }
+    })
+
+    if(order) {
+      throw new ConflictException("Usuário possui pedidos e não pode ser removido")
+    }
 
     return this.costumerRepository.delete(costumer.userId)
   }

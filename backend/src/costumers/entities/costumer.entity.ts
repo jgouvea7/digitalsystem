@@ -24,7 +24,7 @@ export class Costumer {
     @Column({ nullable: true })
     phone?: string;
 
-    @CreateDateColumn({ type: "timestamp", precision: 3})
+    @CreateDateColumn({ type: "timestamptz", precision: 3})
     createdAt!: Date
 
     @OneToMany(() => Order, (order) => order.costumer)

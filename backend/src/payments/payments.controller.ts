@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Headers, Param, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Param, Post, Req } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import type { RawBodyRequest } from '@nestjs/common';
 import type { Request } from 'express';
 import type { AuthenticatedUser } from 'src/auth/types/authenticated-user.type';
@@ -12,6 +13,7 @@ import type { PagsmileNotification } from './payments.service';
 export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post()
   create(
     @CurrentUser() user: AuthenticatedUser,
@@ -26,6 +28,7 @@ export class PaymentsController {
   }
 
   @Public()
+  @HttpCode(200)
   @Post('notification')
   notification(
     @Headers('pagsmile-signature') signature: string,
