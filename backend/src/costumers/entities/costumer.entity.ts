@@ -1,3 +1,4 @@
+import { Exclude } from "class-transformer";
 import { Order } from "src/orders/entities/order.entity";
 import { Column, CreateDateColumn, Entity, OneToMany, PrimaryGeneratedColumn } from "typeorm";
 
@@ -12,6 +13,7 @@ export class Costumer {
     @Column({ unique: true })
     email!: string;
 
+    @Exclude()
     @Column()
     password!: string;
 
