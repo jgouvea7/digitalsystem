@@ -25,20 +25,35 @@ export class AuthController {
   @Public()
   @Post('login')
   @ApiOperation({ summary: 'Autentica um cliente e retorna um token JWT' })
-  @ApiOkResponse({ type: LoginResponseDto, description: 'Token JWT gerado com sucesso' })
-  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'E-mail ou senha ausentes' })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Credenciais inválidas' })
-  @ApiTooManyRequestsResponse({ type: ErrorResponseDto, description: 'Muitas requisições' })
+  @ApiOkResponse({
+    type: LoginResponseDto,
+    description: 'Token JWT gerado com sucesso',
+  })
+  @ApiBadRequestResponse({
+    type: ErrorResponseDto,
+    description: 'E-mail ou senha ausentes',
+  })
+  @ApiUnauthorizedResponse({
+    type: ErrorResponseDto,
+    description: 'Credenciais inválidas',
+  })
+  @ApiTooManyRequestsResponse({
+    type: ErrorResponseDto,
+    description: 'Muitas requisições',
+  })
   login(@Body() loginDto: LoginDto) {
-    return this.authService.login(loginDto)
+    return this.authService.login(loginDto);
   }
 
   @Get('me')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Retorna o usuário autenticado' })
   @ApiOkResponse({ type: CurrentUserResponseDto })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token ausente ou inválido' })
+  @ApiUnauthorizedResponse({
+    type: ErrorResponseDto,
+    description: 'Token ausente ou inválido',
+  })
   me(@CurrentUser() user: AuthenticatedUser) {
-    return user
+    return user;
   }
 }

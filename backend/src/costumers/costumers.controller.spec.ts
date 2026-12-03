@@ -35,7 +35,9 @@ describe('CostumersController', () => {
   it('delega a criação para o serviço', async () => {
     costumersService.create.mockResolvedValue({ userId: 'user-id' });
 
-    await expect(controller.create(dto)).resolves.toEqual({ userId: 'user-id' });
+    await expect(controller.create(dto)).resolves.toEqual({
+      userId: 'user-id',
+    });
     expect(costumersService.create).toHaveBeenCalledWith(dto);
   });
 
@@ -49,14 +51,18 @@ describe('CostumersController', () => {
   it('delega a busca por id para o serviço', async () => {
     costumersService.findOne.mockResolvedValue({ userId: 'user-id' });
 
-    await expect(controller.findOne(user, 'user-id')).resolves.toEqual({ userId: 'user-id' });
+    await expect(controller.findOne(user, 'user-id')).resolves.toEqual({
+      userId: 'user-id',
+    });
     expect(costumersService.findOne).toHaveBeenCalledWith('user-id', 'user-id');
   });
 
   it('delega a remoção para o serviço', async () => {
     costumersService.remove.mockResolvedValue({ deleted: true });
 
-    await expect(controller.remove(user, 'user-id')).resolves.toEqual({ deleted: true });
+    await expect(controller.remove(user, 'user-id')).resolves.toEqual({
+      deleted: true,
+    });
     expect(costumersService.remove).toHaveBeenCalledWith('user-id', 'user-id');
   });
 });

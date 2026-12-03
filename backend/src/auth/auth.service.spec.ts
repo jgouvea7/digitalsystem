@@ -31,26 +31,30 @@ describe('AuthService', () => {
   });
 
   it('retorna BadRequest quando e-mail ou senha estão ausentes', async () => {
-    await expect(service.login({ email: '', password: '123' })).rejects.toBeInstanceOf(BadRequestException);
-    await expect(service.login({ email: 'a@b.com', password: '' })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.login({ email: '', password: '123' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.login({ email: 'a@b.com', password: '' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(costumerRepository.findOne).not.toHaveBeenCalled();
   });
 
   it('retorna Unauthorized quando o cliente não existe', async () => {
     (costumerRepository.findOne as jest.Mock).mockResolvedValue(null);
 
-    await expect(service.login({ email: 'a@b.com', password: '123' })).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
+    await expect(
+      service.login({ email: 'a@b.com', password: '123' }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
   it('retorna Unauthorized quando a senha não confere', async () => {
     (costumerRepository.findOne as jest.Mock).mockResolvedValue(costumer);
     (bcrypt.compare as jest.Mock).mockResolvedValue(false);
 
-    await expect(service.login({ email: costumer.email, password: 'errada' })).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
+    await expect(
+      service.login({ email: costumer.email, password: 'errada' }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(jwtService.signAsync).not.toHaveBeenCalled();
   });
 
@@ -59,7 +63,9 @@ describe('AuthService', () => {
     (bcrypt.compare as jest.Mock).mockResolvedValue(true);
     (jwtService.signAsync as jest.Mock).mockResolvedValue('jwt-token');
 
-    await expect(service.login({ email: costumer.email, password: 'Senha123!' })).resolves.toEqual({
+    await expect(
+      service.login({ email: costumer.email, password: 'Senha123!' }),
+    ).resolves.toEqual({
       accessToken: 'jwt-token',
       user: {
         userId: costumer.userId,

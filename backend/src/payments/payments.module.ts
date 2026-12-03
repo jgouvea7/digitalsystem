@@ -8,10 +8,7 @@ import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([Payment, Costumer]),
-    OrdersModule,
-  ],
+  imports: [TypeOrmModule.forFeature([Payment, Costumer]), OrdersModule],
   controllers: [PaymentsController],
   providers: [PaymentsService, PagsmileService],
 })

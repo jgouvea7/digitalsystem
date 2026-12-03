@@ -56,7 +56,11 @@ describe('Digital System API (e2e)', () => {
       .send({ items: [{ productId }] })
       .expect(201);
 
-    return response.body as { orderId: string; status: string; items: unknown[] };
+    return response.body as {
+      orderId: string;
+      status: string;
+      items: unknown[];
+    };
   }
 
   beforeAll(async () => {
@@ -125,12 +129,20 @@ describe('Digital System API (e2e)', () => {
     it('rejeita e-mail duplicado, credenciais inválidas e campos ausentes', async () => {
       await server()
         .post('/costumers')
-        .send({ name: 'Cliente', email: 'cliente@example.com', password: PASSWORD })
+        .send({
+          name: 'Cliente',
+          email: 'cliente@example.com',
+          password: PASSWORD,
+        })
         .expect(201);
 
       await server()
         .post('/costumers')
-        .send({ name: 'Outro', email: 'cliente@example.com', password: PASSWORD })
+        .send({
+          name: 'Outro',
+          email: 'cliente@example.com',
+          password: PASSWORD,
+        })
         .expect(409);
 
       await server()
@@ -138,7 +150,10 @@ describe('Digital System API (e2e)', () => {
         .send({ email: 'cliente@example.com', password: 'senha-errada' })
         .expect(401);
 
-      await server().post('/auth/login').send({ email: 'cliente@example.com' }).expect(400);
+      await server()
+        .post('/auth/login')
+        .send({ email: 'cliente@example.com' })
+        .expect(400);
       await server().get('/auth/me').expect(401);
       await server()
         .get('/auth/me')
@@ -166,7 +181,10 @@ describe('Digital System API (e2e)', () => {
 
   describe('Produtos', () => {
     it('exige autenticação para criar e valida o preço', async () => {
-      await server().post('/products').send({ name: 'Produto', price: 10 }).expect(401);
+      await server()
+        .post('/products')
+        .send({ name: 'Produto', price: 10 })
+        .expect(401);
 
       const token = await createSession();
 
@@ -180,7 +198,9 @@ describe('Digital System API (e2e)', () => {
 
       await server().get('/products').expect(200);
       await server().get(`/products/${product.productId}`).expect(200);
-      await server().get('/products/00000000-0000-0000-0000-000000000000').expect(404);
+      await server()
+        .get('/products/00000000-0000-0000-0000-000000000000')
+        .expect(404);
     });
   });
 
@@ -198,7 +218,9 @@ describe('Digital System API (e2e)', () => {
       await server()
         .post('/orders')
         .set('Authorization', `Bearer ${token}`)
-        .send({ items: [{ productId: '00000000-0000-0000-0000-000000000000' }] })
+        .send({
+          items: [{ productId: '00000000-0000-0000-0000-000000000000' }],
+        })
         .expect(404);
 
       const product = await createProduct(token);
@@ -226,15 +248,17 @@ describe('Digital System API (e2e)', () => {
       const product = await createProduct(token);
       const order = await createOrder(token, product.productId);
 
-      const createPayin = jest.spyOn(pagsmileService, 'createPayin').mockResolvedValue({
-        code: '10000',
-        msg: 'ok',
-        trade_no: 'trade-1',
-        trade_status: 'PROCESSING',
-        qr_code: 'qr-code',
-        qr_code_url: 'https://qr.example.com',
-        pay_url: 'https://pay.example.com',
-      });
+      const createPayin = jest
+        .spyOn(pagsmileService, 'createPayin')
+        .mockResolvedValue({
+          code: '10000',
+          msg: 'ok',
+          trade_no: 'trade-1',
+          trade_status: 'PROCESSING',
+          qr_code: 'qr-code',
+          qr_code_url: 'https://qr.example.com',
+          pay_url: 'https://pay.example.com',
+        });
       jest.spyOn(pagsmileService, 'queryPayin').mockResolvedValue(null);
 
       const created = await server()
@@ -280,7 +304,10 @@ describe('Digital System API (e2e)', () => {
       };
       const rawBody = JSON.stringify(payload);
       const signature = (timestamp: number) => {
-        const hmac = createHmac('sha256', process.env.PAGSMILE_SECURITY_KEY ?? '')
+        const hmac = createHmac(
+          'sha256',
+          process.env.PAGSMILE_SECURITY_KEY ?? '',
+        )
           .update(rawBody)
           .digest('hex');
         return `t=${timestamp},v2=${hmac}`;

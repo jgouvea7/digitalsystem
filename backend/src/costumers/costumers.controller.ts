@@ -38,7 +38,10 @@ export class CostumersController {
   @Post()
   @ApiOperation({ summary: 'Cadastra um cliente' })
   @ApiCreatedResponse({ type: CostumerResponseDto })
-  @ApiConflictResponse({ type: ErrorResponseDto, description: 'E-mail já cadastrado' })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'E-mail já cadastrado',
+  })
   create(@Body() createCostumerDto: CreateCostumerDto) {
     return this.costumersService.create(createCostumerDto);
   }
@@ -47,7 +50,10 @@ export class CostumersController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Lista o cliente autenticado' })
   @ApiOkResponse({ type: [CostumerResponseDto] })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token ausente ou inválido' })
+  @ApiUnauthorizedResponse({
+    type: ErrorResponseDto,
+    description: 'Token ausente ou inválido',
+  })
   findAll(@CurrentUser() user: AuthenticatedUser) {
     return this.costumersService.findAll(user.userId);
   }
@@ -57,8 +63,14 @@ export class CostumersController {
   @ApiOperation({ summary: 'Busca um cliente pelo ID' })
   @ApiParam({ name: 'id', description: 'ID do usuário (UUID)', format: 'uuid' })
   @ApiOkResponse({ type: CostumerResponseDto })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token ausente ou inválido' })
-  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Cliente não encontrado' })
+  @ApiUnauthorizedResponse({
+    type: ErrorResponseDto,
+    description: 'Token ausente ou inválido',
+  })
+  @ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'Cliente não encontrado',
+  })
   findOne(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.costumersService.findOne(id, user.userId);
   }
@@ -68,9 +80,18 @@ export class CostumersController {
   @ApiOperation({ summary: 'Remove um cliente sem pedidos' })
   @ApiParam({ name: 'id', description: 'ID do usuário (UUID)', format: 'uuid' })
   @ApiOkResponse({ type: DeleteResponseDto })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token ausente ou inválido' })
-  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Cliente não encontrado' })
-  @ApiConflictResponse({ type: ErrorResponseDto, description: 'Cliente possui pedidos' })
+  @ApiUnauthorizedResponse({
+    type: ErrorResponseDto,
+    description: 'Token ausente ou inválido',
+  })
+  @ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'Cliente não encontrado',
+  })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'Cliente possui pedidos',
+  })
   remove(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.costumersService.remove(id, user.userId);
   }

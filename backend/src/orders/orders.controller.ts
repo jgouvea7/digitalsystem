@@ -1,4 +1,12 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -29,9 +37,18 @@ export class OrdersController {
   @Post()
   @ApiOperation({ summary: 'Cria um pedido para o cliente autenticado' })
   @ApiCreatedResponse({ type: OrderResponseDto })
-  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Pedido sem itens' })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token ausente ou inválido' })
-  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Cliente ou produto não encontrado' })
+  @ApiBadRequestResponse({
+    type: ErrorResponseDto,
+    description: 'Pedido sem itens',
+  })
+  @ApiUnauthorizedResponse({
+    type: ErrorResponseDto,
+    description: 'Token ausente ou inválido',
+  })
+  @ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'Cliente ou produto não encontrado',
+  })
   create(
     @CurrentUser() user: AuthenticatedUser,
     @Body() createOrderDto: CreateOrderDto,
@@ -42,7 +59,10 @@ export class OrdersController {
   @Get()
   @ApiOperation({ summary: 'Lista os pedidos do cliente autenticado' })
   @ApiOkResponse({ type: [OrderResponseDto] })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token ausente ou inválido' })
+  @ApiUnauthorizedResponse({
+    type: ErrorResponseDto,
+    description: 'Token ausente ou inválido',
+  })
   findAll(@CurrentUser() user: AuthenticatedUser) {
     return this.ordersService.findAll(user.userId);
   }
@@ -51,20 +71,40 @@ export class OrdersController {
   @ApiOperation({ summary: 'Busca um pedido pelo ID' })
   @ApiParam({ name: 'id', description: 'ID do pedido (UUID)', format: 'uuid' })
   @ApiOkResponse({ type: OrderResponseDto })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token ausente ou inválido' })
-  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Pedido não encontrado' })
+  @ApiUnauthorizedResponse({
+    type: ErrorResponseDto,
+    description: 'Token ausente ou inválido',
+  })
+  @ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'Pedido não encontrado',
+  })
   findOne(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.ordersService.findOne(id, user.userId);
   }
 
   @Patch(':id')
-  @ApiOperation({ summary: 'Atualiza os itens de um pedido sem pagamento bloqueante' })
+  @ApiOperation({
+    summary: 'Atualiza os itens de um pedido sem pagamento bloqueante',
+  })
   @ApiParam({ name: 'id', description: 'ID do pedido (UUID)', format: 'uuid' })
   @ApiOkResponse({ type: OrderResponseDto })
-  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Pedido sem itens' })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token ausente ou inválido' })
-  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Pedido ou produto não encontrado' })
-  @ApiConflictResponse({ type: ErrorResponseDto, description: 'Pedido possui pagamento em andamento ou concluído' })
+  @ApiBadRequestResponse({
+    type: ErrorResponseDto,
+    description: 'Pedido sem itens',
+  })
+  @ApiUnauthorizedResponse({
+    type: ErrorResponseDto,
+    description: 'Token ausente ou inválido',
+  })
+  @ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'Pedido ou produto não encontrado',
+  })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'Pedido possui pagamento em andamento ou concluído',
+  })
   update(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
@@ -77,9 +117,18 @@ export class OrdersController {
   @ApiOperation({ summary: 'Remove um pedido sem pagamentos' })
   @ApiParam({ name: 'id', description: 'ID do pedido (UUID)', format: 'uuid' })
   @ApiOkResponse({ type: DeleteResponseDto })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token ausente ou inválido' })
-  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Pedido não encontrado' })
-  @ApiConflictResponse({ type: ErrorResponseDto, description: 'Pedido possui pagamento' })
+  @ApiUnauthorizedResponse({
+    type: ErrorResponseDto,
+    description: 'Token ausente ou inválido',
+  })
+  @ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'Pedido não encontrado',
+  })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'Pedido possui pagamento',
+  })
   remove(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.ordersService.remove(id, user.userId);
   }

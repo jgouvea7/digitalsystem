@@ -38,7 +38,9 @@ describe('OrdersController', () => {
   it('delega a criação usando o usuário autenticado', async () => {
     ordersService.create.mockResolvedValue({ orderId: 'order-id' });
 
-    await expect(controller.create(user, createDto)).resolves.toEqual({ orderId: 'order-id' });
+    await expect(controller.create(user, createDto)).resolves.toEqual({
+      orderId: 'order-id',
+    });
     expect(ordersService.create).toHaveBeenCalledWith('user-id', createDto);
   });
 
@@ -52,23 +54,33 @@ describe('OrdersController', () => {
   it('delega a busca por id usando o usuário autenticado', async () => {
     ordersService.findOne.mockResolvedValue({ orderId: 'order-id' });
 
-    await expect(controller.findOne(user, 'order-id')).resolves.toEqual({ orderId: 'order-id' });
+    await expect(controller.findOne(user, 'order-id')).resolves.toEqual({
+      orderId: 'order-id',
+    });
     expect(ordersService.findOne).toHaveBeenCalledWith('order-id', 'user-id');
   });
 
   it('delega a atualização usando o usuário autenticado', async () => {
     ordersService.update.mockResolvedValue({ orderId: 'order-id' });
 
-    await expect(controller.update(user, 'order-id', updateDto)).resolves.toEqual({
+    await expect(
+      controller.update(user, 'order-id', updateDto),
+    ).resolves.toEqual({
       orderId: 'order-id',
     });
-    expect(ordersService.update).toHaveBeenCalledWith('order-id', 'user-id', updateDto);
+    expect(ordersService.update).toHaveBeenCalledWith(
+      'order-id',
+      'user-id',
+      updateDto,
+    );
   });
 
   it('delega a remoção usando o usuário autenticado', async () => {
     ordersService.remove.mockResolvedValue({ deleted: true });
 
-    await expect(controller.remove(user, 'order-id')).resolves.toEqual({ deleted: true });
+    await expect(controller.remove(user, 'order-id')).resolves.toEqual({
+      deleted: true,
+    });
     expect(ordersService.remove).toHaveBeenCalledWith('order-id', 'user-id');
   });
 });

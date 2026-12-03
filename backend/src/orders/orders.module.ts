@@ -9,7 +9,9 @@ import { OrdersService } from './orders.service';
 import { OrdersController } from './orders.controller';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Order, OrderItem, Costumer, Product, Payment])],
+  imports: [
+    TypeOrmModule.forFeature([Order, OrderItem, Costumer, Product, Payment]),
+  ],
   controllers: [OrdersController],
   providers: [OrdersService],
   exports: [OrdersService],
