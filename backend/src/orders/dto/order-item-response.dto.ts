@@ -21,7 +21,7 @@ export class OrderItemResponseDto {
   productId!: string;
 
   @ApiPropertyOptional({
-    example: '12.34',
+    example: '128.34',
     description: 'Preço do produto no momento da criação do pedido',
   })
   unitPrice?: string;

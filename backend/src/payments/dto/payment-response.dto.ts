@@ -26,7 +26,7 @@ export class PaymentResponseDto {
   attempt!: number;
 
   @ApiProperty({
-    example: '12.34',
+    example: '128.34',
     description: 'Valor com duas casas decimais',
   })
   amount!: string;

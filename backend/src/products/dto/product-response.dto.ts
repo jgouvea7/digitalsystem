@@ -7,11 +7,11 @@ export class ProductResponseDto {
   })
   productId!: string;
 
-  @ApiProperty({ example: 'Camiseta' })
+  @ApiProperty({ example: 'E-book como programar' })
   name!: string;
 
   @ApiProperty({
-    example: '12.34',
+    example: '128.34',
     description: 'Preço com duas casas decimais',
   })
   price!: string;
