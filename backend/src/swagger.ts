@@ -4,11 +4,11 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 export function setupSwagger(app: INestApplication) {
   const config = new DocumentBuilder()
     .setTitle('Digital System API')
-    .setDescription('API de clientes, produtos, pedidos e pagamentos PagSmile.')
+    .setDescription('API de usuários, produtos, pedidos e pagamentos PagSmile.')
     .setVersion('1.0')
     .addTag('Health', 'Verificação de disponibilidade')
     .addTag('Auth', 'Autenticação e usuário autenticado')
-    .addTag('Costumers', 'Cadastro e consulta de clientes')
+    .addTag('Users', 'Cadastro e consulta de usuários com roles')
     .addTag('Products', 'Catálogo de produtos')
     .addTag('Orders', 'Pedidos')
     .addTag('Payments', 'Pagamentos e webhook PagSmile')

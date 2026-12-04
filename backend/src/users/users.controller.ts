@@ -24,60 +24,60 @@ import { DeleteResponseDto } from 'src/common/dto/delete-response.dto';
 import { ErrorResponseDto } from 'src/common/dto/error-response.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
-import { CostumersService } from './costumers.service';
-import { CostumerResponseDto } from './dto/costumer-response.dto';
-import { CreateCostumerDto } from './dto/create-costumer.dto';
+import { UsersService } from './users.service';
+import { UserResponseDto } from './dto/user-response.dto';
+import { CreateUserDto } from './dto/create-user.dto';
 
-@ApiTags('Costumers')
+@ApiTags('Users')
 @UseInterceptors(ClassSerializerInterceptor)
-@Controller('costumers')
-export class CostumersController {
-  constructor(private readonly costumersService: CostumersService) {}
+@Controller('users')
+export class UsersController {
+  constructor(private readonly usersService: UsersService) {}
 
   @Public()
   @Post()
-  @ApiOperation({ summary: 'Cadastra um cliente' })
-  @ApiCreatedResponse({ type: CostumerResponseDto })
+  @ApiOperation({ summary: 'Cadastra um usuário' })
+  @ApiCreatedResponse({ type: UserResponseDto })
   @ApiConflictResponse({
     type: ErrorResponseDto,
     description: 'E-mail já cadastrado',
   })
-  create(@Body() createCostumerDto: CreateCostumerDto) {
-    return this.costumersService.create(createCostumerDto);
+  create(@Body() createUserDto: CreateUserDto) {
+    return this.usersService.create(createUserDto);
   }
 
   @Get()
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Lista o cliente autenticado' })
-  @ApiOkResponse({ type: [CostumerResponseDto] })
+  @ApiOperation({ summary: 'Lista o usuário autenticado' })
+  @ApiOkResponse({ type: [UserResponseDto] })
   @ApiUnauthorizedResponse({
     type: ErrorResponseDto,
     description: 'Token ausente ou inválido',
   })
   findAll(@CurrentUser() user: AuthenticatedUser) {
-    return this.costumersService.findAll(user.userId);
+    return this.usersService.findAll(user.userId);
   }
 
   @Get(':id')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Busca um cliente pelo ID' })
+  @ApiOperation({ summary: 'Busca um usuário pelo ID' })
   @ApiParam({ name: 'id', description: 'ID do usuário (UUID)', format: 'uuid' })
-  @ApiOkResponse({ type: CostumerResponseDto })
+  @ApiOkResponse({ type: UserResponseDto })
   @ApiUnauthorizedResponse({
     type: ErrorResponseDto,
     description: 'Token ausente ou inválido',
   })
   @ApiNotFoundResponse({
     type: ErrorResponseDto,
-    description: 'Cliente não encontrado',
+    description: 'Usuário não encontrado',
   })
   findOne(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
-    return this.costumersService.findOne(id, user.userId);
+    return this.usersService.findOne(id, user.userId);
   }
 
   @Delete(':id')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Remove um cliente sem pedidos' })
+  @ApiOperation({ summary: 'Remove um usuário sem pedidos' })
   @ApiParam({ name: 'id', description: 'ID do usuário (UUID)', format: 'uuid' })
   @ApiOkResponse({ type: DeleteResponseDto })
   @ApiUnauthorizedResponse({
@@ -86,13 +86,13 @@ export class CostumersController {
   })
   @ApiNotFoundResponse({
     type: ErrorResponseDto,
-    description: 'Cliente não encontrado',
+    description: 'Usuário não encontrado',
   })
   @ApiConflictResponse({
     type: ErrorResponseDto,
-    description: 'Cliente possui pedidos',
+    description: 'Usuário possui pedidos',
   })
   remove(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
-    return this.costumersService.remove(id, user.userId);
+    return this.usersService.remove(id, user.userId);
   }
 }

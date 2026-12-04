@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Costumer } from 'src/costumers/entities/costumer.entity';
+import { User } from 'src/users/entities/user.entity';
 import { Payment } from 'src/payments/entities/payment.entity';
 import { Product } from 'src/products/entities/product.entity';
 import { DataSource, EntityManager, In, Repository } from 'typeorm';
@@ -21,8 +21,8 @@ export class OrdersService {
     private readonly orderRepository: Repository<Order>,
     @InjectRepository(OrderItem)
     private readonly orderItemRepository: Repository<OrderItem>,
-    @InjectRepository(Costumer)
-    private readonly costumerRepository: Repository<Costumer>,
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
     @InjectRepository(Product)
     private readonly productRepository: Repository<Product>,
     @InjectRepository(Payment)
@@ -31,19 +31,19 @@ export class OrdersService {
   ) {}
 
   async create(userId: string, createOrderDto: CreateOrderDto) {
-    const costumer = await this.costumerRepository.findOne({
+    const user = await this.userRepository.findOne({
       where: { userId },
     });
 
-    if (!costumer) {
-      throw new NotFoundException('Costumer não encontrado');
+    if (!user) {
+      throw new NotFoundException('Usuário não encontrado');
     }
 
     const products = await this.findProducts(createOrderDto.items);
 
     const order = this.orderRepository.create({
       status: 'PENDING',
-      userId: costumer.userId,
+      userId: user.userId,
       items: products.map((product) =>
         this.orderItemRepository.create({
           productId: product.productId,

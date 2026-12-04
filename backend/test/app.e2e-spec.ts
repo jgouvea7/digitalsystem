@@ -6,6 +6,7 @@ import { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
 import { AppModule } from './../src/app.module';
 import { PagsmileService } from './../src/payments/pagsmile.service';
+import { UserRole } from './../src/users/enums/user-role.enum';
 
 const PASSWORD = 'Senha123!';
 
@@ -19,13 +20,15 @@ describe('Digital System API (e2e)', () => {
   async function createSession(
     email = 'cliente@example.com',
     document: string | null = '12345678909',
+    role: UserRole = UserRole.CUSTOMER,
   ) {
     await server()
-      .post('/costumers')
+      .post('/users')
       .send({
-        name: 'Cliente',
+        name: 'Usuário',
         email,
         password: PASSWORD,
+        role,
         document,
         documentType: document ? 'CPF' : undefined,
       })
@@ -39,6 +42,10 @@ describe('Digital System API (e2e)', () => {
     return login.body.accessToken as string;
   }
 
+  async function createSeller(email = 'vendedor@example.com') {
+    return createSession(email, '12345678909', UserRole.SELLER);
+  }
+
   async function createProduct(token: string, price = 12.34) {
     const response = await server()
       .post('/products')
@@ -46,7 +53,11 @@ describe('Digital System API (e2e)', () => {
       .send({ name: 'Produto', price })
       .expect(201);
 
-    return response.body as { productId: string; price: string };
+    return response.body as {
+      productId: string;
+      price: string;
+      sellerId: string;
+    };
   }
 
   async function createOrder(token: string, productId: string) {
@@ -78,7 +89,7 @@ describe('Digital System API (e2e)', () => {
   beforeEach(async () => {
     jest.restoreAllMocks();
     await dataSource.query(
-      'TRUNCATE TABLE "payment", "order_item", "order", "product", "costumer" RESTART IDENTITY CASCADE',
+      'TRUNCATE TABLE "payment", "order_item", "order", "product", "users" RESTART IDENTITY CASCADE',
     );
   });
 
@@ -90,10 +101,10 @@ describe('Digital System API (e2e)', () => {
     await server().get('/').expect(200).expect('Hello World!');
   });
 
-  describe('Autenticação e clientes', () => {
+  describe('Autenticação e usuários', () => {
     it('cadastra, autentica e nunca expõe a senha', async () => {
       const created = await server()
-        .post('/costumers')
+        .post('/users')
         .send({
           name: 'Cliente',
           email: 'cliente@example.com',
@@ -105,6 +116,7 @@ describe('Digital System API (e2e)', () => {
 
       expect(created.body.userId).toBeDefined();
       expect(created.body.email).toBe('cliente@example.com');
+      expect(created.body.role).toBe(UserRole.CUSTOMER);
       expect(created.body.password).toBeUndefined();
 
       const login = await server()
@@ -113,6 +125,7 @@ describe('Digital System API (e2e)', () => {
         .expect(201);
 
       expect(login.body.accessToken).toBeDefined();
+      expect(login.body.user.role).toBe(UserRole.CUSTOMER);
       expect(login.body.user.password).toBeUndefined();
 
       const me = await server()
@@ -123,12 +136,27 @@ describe('Digital System API (e2e)', () => {
       expect(me.body).toEqual({
         userId: created.body.userId,
         email: 'cliente@example.com',
+        role: UserRole.CUSTOMER,
       });
+    });
+
+    it('cadastra um usuário com a role SELLER', async () => {
+      const created = await server()
+        .post('/users')
+        .send({
+          name: 'Vendedor',
+          email: 'vendedor@example.com',
+          password: PASSWORD,
+          role: UserRole.SELLER,
+        })
+        .expect(201);
+
+      expect(created.body.role).toBe(UserRole.SELLER);
     });
 
     it('rejeita e-mail duplicado, credenciais inválidas e campos ausentes', async () => {
       await server()
-        .post('/costumers')
+        .post('/users')
         .send({
           name: 'Cliente',
           email: 'cliente@example.com',
@@ -137,13 +165,23 @@ describe('Digital System API (e2e)', () => {
         .expect(201);
 
       await server()
-        .post('/costumers')
+        .post('/users')
         .send({
           name: 'Outro',
           email: 'cliente@example.com',
           password: PASSWORD,
         })
         .expect(409);
+
+      await server()
+        .post('/users')
+        .send({
+          name: 'Role inválida',
+          email: 'role@example.com',
+          password: PASSWORD,
+          role: 'ADMIN',
+        })
+        .expect(400);
 
       await server()
         .post('/auth/login')
@@ -161,40 +199,52 @@ describe('Digital System API (e2e)', () => {
         .expect(401);
     });
 
-    it('não permite acessar dados de outro cliente', async () => {
+    it('não permite acessar dados de outro usuário', async () => {
       const ownerToken = await createSession('dono@example.com');
       const otherToken = await createSession('outro@example.com');
 
       const owner = await server()
-        .get('/costumers')
+        .get('/users')
         .set('Authorization', `Bearer ${ownerToken}`)
         .expect(200);
 
       const ownerId = owner.body[0].userId as string;
 
       await server()
-        .get(`/costumers/${ownerId}`)
+        .get(`/users/${ownerId}`)
         .set('Authorization', `Bearer ${otherToken}`)
         .expect(404);
     });
   });
 
   describe('Produtos', () => {
-    it('exige autenticação para criar e valida o preço', async () => {
+    it('exige autenticação e role SELLER para criar', async () => {
       await server()
         .post('/products')
         .send({ name: 'Produto', price: 10 })
         .expect(401);
 
-      const token = await createSession();
+      const customerToken = await createSession();
 
       await server()
         .post('/products')
-        .set('Authorization', `Bearer ${token}`)
+        .set('Authorization', `Bearer ${customerToken}`)
+        .send({ name: 'Produto', price: 10 })
+        .expect(403);
+    });
+
+    it('permite ao seller criar e valida o preço', async () => {
+      const sellerToken = await createSeller();
+
+      await server()
+        .post('/products')
+        .set('Authorization', `Bearer ${sellerToken}`)
         .send({ name: 'Produto', price: -1 })
         .expect(400);
 
-      const product = await createProduct(token);
+      const product = await createProduct(sellerToken);
+
+      expect(product.sellerId).toBeDefined();
 
       await server().get('/products').expect(200);
       await server().get(`/products/${product.productId}`).expect(200);
@@ -202,10 +252,22 @@ describe('Digital System API (e2e)', () => {
         .get('/products/00000000-0000-0000-0000-000000000000')
         .expect(404);
     });
+
+    it('não permite que um seller remova produto de outro', async () => {
+      const sellerToken = await createSeller('vendedor1@example.com');
+      const otherSellerToken = await createSeller('vendedor2@example.com');
+      const product = await createProduct(sellerToken);
+
+      await server()
+        .delete(`/products/${product.productId}`)
+        .set('Authorization', `Bearer ${otherSellerToken}`)
+        .expect(404);
+    });
   });
 
   describe('Pedidos', () => {
     it('valida itens, produtos e ownership', async () => {
+      const sellerToken = await createSeller();
       const token = await createSession();
       const otherToken = await createSession('outro@example.com');
 
@@ -223,7 +285,7 @@ describe('Digital System API (e2e)', () => {
         })
         .expect(404);
 
-      const product = await createProduct(token);
+      const product = await createProduct(sellerToken);
       const order = await createOrder(token, product.productId);
 
       expect(order.status).toBe('PENDING');
@@ -239,13 +301,24 @@ describe('Digital System API (e2e)', () => {
         .set('Authorization', `Bearer ${token}`)
         .expect(404);
     });
+
+    it('permite que o seller também compre', async () => {
+      const sellerToken = await createSeller();
+      const product = await createProduct(sellerToken);
+
+      const order = await createOrder(sellerToken, product.productId);
+
+      expect(order.status).toBe('PENDING');
+      expect(order.items).toHaveLength(1);
+    });
   });
 
   describe('Pagamentos', () => {
     it('cria pagamento, trata webhook e bloqueia alterações no pedido', async () => {
+      const sellerToken = await createSeller();
       const token = await createSession();
       const otherToken = await createSession('outro@example.com');
-      const product = await createProduct(token);
+      const product = await createProduct(sellerToken);
       const order = await createOrder(token, product.productId);
 
       const createPayin = jest
@@ -356,18 +429,19 @@ describe('Digital System API (e2e)', () => {
 
       await server()
         .delete(`/products/${product.productId}`)
-        .set('Authorization', `Bearer ${token}`)
+        .set('Authorization', `Bearer ${sellerToken}`)
         .expect(409);
 
       await server()
-        .delete('/costumers/00000000-0000-0000-0000-000000000000')
+        .delete('/users/00000000-0000-0000-0000-000000000000')
         .set('Authorization', `Bearer ${token}`)
         .expect(404);
     });
 
-    it('recusa pagamento para cliente sem documento', async () => {
+    it('recusa pagamento para usuário sem documento', async () => {
+      const sellerToken = await createSeller();
       const token = await createSession('sem-documento@example.com', null);
-      const product = await createProduct(token);
+      const product = await createProduct(sellerToken);
       const order = await createOrder(token, product.productId);
 
       jest.spyOn(pagsmileService, 'createPayin');
@@ -383,9 +457,10 @@ describe('Digital System API (e2e)', () => {
   });
 
   describe('Remoção em cascata controlada', () => {
-    it('remove pedido, produto e cliente quando não há pagamento', async () => {
+    it('remove pedido, produto e usuário quando não há pagamento', async () => {
+      const sellerToken = await createSeller();
       const token = await createSession();
-      const product = await createProduct(token);
+      const product = await createProduct(sellerToken);
       const order = await createOrder(token, product.productId);
 
       const me = await server()
@@ -394,7 +469,7 @@ describe('Digital System API (e2e)', () => {
         .expect(200);
 
       await server()
-        .delete(`/costumers/${me.body.userId}`)
+        .delete(`/users/${me.body.userId}`)
         .set('Authorization', `Bearer ${token}`)
         .expect(409);
 
@@ -405,11 +480,11 @@ describe('Digital System API (e2e)', () => {
 
       await server()
         .delete(`/products/${product.productId}`)
-        .set('Authorization', `Bearer ${token}`)
+        .set('Authorization', `Bearer ${sellerToken}`)
         .expect(200);
 
       await server()
-        .delete(`/costumers/${me.body.userId}`)
+        .delete(`/users/${me.body.userId}`)
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
     });

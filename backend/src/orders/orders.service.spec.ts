@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { DataSource, EntityManager, Repository } from 'typeorm';
-import { Costumer } from 'src/costumers/entities/costumer.entity';
+import { User } from 'src/users/entities/user.entity';
 import { Payment } from 'src/payments/entities/payment.entity';
 import { Product } from 'src/products/entities/product.entity';
 import { OrderItem } from './entities/order-item.entity';
@@ -24,7 +24,7 @@ describe('OrdersService', () => {
     create: jest.fn(),
   };
 
-  const costumerRepository = {
+  const userRepository = {
     findOne: jest.fn(),
   };
 
@@ -51,10 +51,10 @@ describe('OrdersService', () => {
     transaction: jest.fn(),
   };
 
-  const costumer = {
+  const user = {
     userId: 'user-id',
     name: 'Cliente',
-  } as Costumer;
+  } as User;
 
   const product = {
     productId: 'product-id',
@@ -64,7 +64,7 @@ describe('OrdersService', () => {
 
   const order = {
     orderId: 'order-id',
-    userId: costumer.userId,
+    userId: user.userId,
     status: 'PENDING',
     items: [],
   } as unknown as Order;
@@ -92,7 +92,7 @@ describe('OrdersService', () => {
     service = new OrdersService(
       orderRepository as unknown as Repository<Order>,
       orderItemRepository as unknown as Repository<OrderItem>,
-      costumerRepository as unknown as Repository<Costumer>,
+      userRepository as unknown as Repository<User>,
       productRepository as unknown as Repository<Product>,
       paymentRepository as unknown as Repository<Payment>,
       dataSource as unknown as DataSource,
@@ -101,7 +101,7 @@ describe('OrdersService', () => {
 
   describe('create', () => {
     it('retorna NotFound quando o cliente não existe', async () => {
-      costumerRepository.findOne.mockResolvedValue(null);
+      userRepository.findOne.mockResolvedValue(null);
 
       await expect(
         service.create('user-id', {
@@ -111,7 +111,7 @@ describe('OrdersService', () => {
     });
 
     it('retorna BadRequest quando não há itens', async () => {
-      costumerRepository.findOne.mockResolvedValue(costumer);
+      userRepository.findOne.mockResolvedValue(user);
 
       await expect(
         service.create('user-id', { items: [] }),
@@ -119,7 +119,7 @@ describe('OrdersService', () => {
     });
 
     it('retorna NotFound quando algum produto não existe', async () => {
-      costumerRepository.findOne.mockResolvedValue(costumer);
+      userRepository.findOne.mockResolvedValue(user);
       productRepository.findBy.mockResolvedValue([]);
 
       await expect(
@@ -130,7 +130,7 @@ describe('OrdersService', () => {
     });
 
     it('cria pedido com snapshot do preço', async () => {
-      costumerRepository.findOne.mockResolvedValue(costumer);
+      userRepository.findOne.mockResolvedValue(user);
       productRepository.findBy.mockResolvedValue([product]);
       orderRepository.create.mockImplementation((data) => data);
       orderItemRepository.create.mockImplementation((data) => data);
@@ -141,7 +141,7 @@ describe('OrdersService', () => {
       });
 
       expect(result.status).toBe('PENDING');
-      expect(result.userId).toBe(costumer.userId);
+      expect(result.userId).toBe(user.userId);
       expect(result.items).toEqual([
         { productId: product.productId, unitPrice: product.price },
       ]);

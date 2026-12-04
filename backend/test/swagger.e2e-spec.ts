@@ -32,7 +32,7 @@ describe('Swagger (e2e)', () => {
     expect(response.body.paths).toEqual(
       expect.objectContaining({
         '/auth/login': expect.any(Object),
-        '/costumers': expect.any(Object),
+        '/users': expect.any(Object),
         '/products': expect.any(Object),
         '/orders': expect.any(Object),
         '/payments': expect.any(Object),

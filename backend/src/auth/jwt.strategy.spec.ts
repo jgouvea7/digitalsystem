@@ -1,4 +1,5 @@
 import { ConfigService } from '@nestjs/config';
+import { UserRole } from 'src/users/enums/user-role.enum';
 import { JwtStrategy } from './strategies/jwt.strategy';
 
 describe('JwtStrategy', () => {
@@ -10,10 +11,15 @@ describe('JwtStrategy', () => {
     const strategy = new JwtStrategy(configService);
 
     expect(
-      strategy.validate({ sub: 'user-id', email: 'user@example.com' }),
+      strategy.validate({
+        sub: 'user-id',
+        email: 'user@example.com',
+        role: UserRole.SELLER,
+      }),
     ).toEqual({
       userId: 'user-id',
       email: 'user@example.com',
+      role: UserRole.SELLER,
     });
   });
 

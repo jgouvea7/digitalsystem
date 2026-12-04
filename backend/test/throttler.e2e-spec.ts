@@ -22,7 +22,7 @@ describe('Rate limit (e2e)', () => {
     await app.init();
 
     await server()
-      .post('/costumers')
+      .post('/users')
       .send({
         name: 'Throttle',
         email: EMAIL,

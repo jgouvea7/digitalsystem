@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DataSource, EntityManager, Repository } from 'typeorm';
-import { Costumer } from 'src/costumers/entities/costumer.entity';
+import { User } from 'src/users/entities/user.entity';
 import { Order } from 'src/orders/entities/order.entity';
 import { OrdersService } from 'src/orders/orders.service';
 import { Payment } from './entities/payment.entity';
@@ -23,7 +23,7 @@ interface PaymentsServicePrivate {
   processPayment: (
     paymentId: string,
     order: Order,
-    costumer: Costumer,
+    user: User,
   ) => Promise<Payment>;
   resolvePayment: (
     paymentId: string,
@@ -49,7 +49,7 @@ describe('PaymentsService', () => {
     createQueryBuilder: jest.fn(),
   };
 
-  const costumerRepository = {
+  const userRepository = {
     findOne: jest.fn(),
   };
 
@@ -80,18 +80,18 @@ describe('PaymentsService', () => {
     transaction: jest.fn(),
   };
 
-  const costumer = {
+  const user = {
     userId: 'user-id',
     name: 'Cliente',
     email: 'cliente@example.com',
     document: '12345678909',
     documentType: 'CPF',
-  } as Costumer;
+  } as User;
 
   const makeOrder = (overrides: Partial<Order> = {}) =>
     ({
       orderId: 'order-id',
-      userId: costumer.userId,
+      userId: user.userId,
       status: 'PENDING',
       items: [
         {
@@ -153,7 +153,7 @@ describe('PaymentsService', () => {
 
     service = new PaymentsService(
       paymentRepository as unknown as Repository<Payment>,
-      costumerRepository as unknown as Repository<Costumer>,
+      userRepository as unknown as Repository<User>,
       ordersService as unknown as OrdersService,
       pagsmileService as unknown as PagsmileService,
       dataSource as unknown as DataSource,
@@ -164,7 +164,7 @@ describe('PaymentsService', () => {
 
   describe('create', () => {
     it('retorna NotFound quando o cliente não existe', async () => {
-      costumerRepository.findOne.mockResolvedValue(null);
+      userRepository.findOne.mockResolvedValue(null);
 
       await expect(
         service.create('user-id', { orderId: 'order-id' }),
@@ -172,8 +172,8 @@ describe('PaymentsService', () => {
     });
 
     it('retorna BadRequest quando o cliente não possui documento', async () => {
-      costumerRepository.findOne.mockResolvedValue({
-        ...costumer,
+      userRepository.findOne.mockResolvedValue({
+        ...user,
         document: undefined,
       });
 
@@ -184,7 +184,7 @@ describe('PaymentsService', () => {
 
     it('retorna pagamento bloqueante sem chamar o gateway', async () => {
       const existingPayment = makePayment({ status: PaymentStatus.PROCESSING });
-      costumerRepository.findOne.mockResolvedValue(costumer);
+      userRepository.findOne.mockResolvedValue(user);
       jest.spyOn(privateService, 'reservePayment').mockResolvedValue({
         created: false,
         order: makeOrder(),
@@ -204,7 +204,7 @@ describe('PaymentsService', () => {
 
     it('retorna o pagamento processado com sucesso', async () => {
       const processed = makePayment({ status: PaymentStatus.PROCESSING });
-      costumerRepository.findOne.mockResolvedValue(costumer);
+      userRepository.findOne.mockResolvedValue(user);
       jest.spyOn(privateService, 'reservePayment').mockResolvedValue({
         created: true,
         order: makeOrder(),
@@ -222,7 +222,7 @@ describe('PaymentsService', () => {
     it('marca UNKNOWN e propaga erro do gateway', async () => {
       const processed = makePayment({ status: PaymentStatus.CREATING });
       const error = new BadGatewayException('gateway');
-      costumerRepository.findOne.mockResolvedValue(costumer);
+      userRepository.findOne.mockResolvedValue(user);
       jest.spyOn(privateService, 'reservePayment').mockResolvedValue({
         created: true,
         order: makeOrder(),
@@ -601,7 +601,7 @@ describe('PaymentsService', () => {
       manager.findOne.mockResolvedValue(null);
 
       await expect(
-        privateService.processPayment('payment-id', makeOrder(), costumer),
+        privateService.processPayment('payment-id', makeOrder(), user),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
@@ -610,7 +610,7 @@ describe('PaymentsService', () => {
       manager.findOne.mockResolvedValue(payment);
 
       await expect(
-        privateService.processPayment(payment.paymentId, makeOrder(), costumer),
+        privateService.processPayment(payment.paymentId, makeOrder(), user),
       ).resolves.toBe(payment);
       expect(pagsmileService.createPayin).not.toHaveBeenCalled();
     });
@@ -624,11 +624,7 @@ describe('PaymentsService', () => {
         .spyOn(privateService, 'applyGatewayResult')
         .mockResolvedValue(payment);
 
-      await privateService.processPayment(
-        payment.paymentId,
-        makeOrder(),
-        costumer,
-      );
+      await privateService.processPayment(payment.paymentId, makeOrder(), user);
 
       expect(applySpy).toHaveBeenCalledWith(manager, payment, response);
     });
@@ -645,11 +641,7 @@ describe('PaymentsService', () => {
         .spyOn(privateService, 'applyGatewayResult')
         .mockResolvedValue(payment);
 
-      await privateService.processPayment(
-        payment.paymentId,
-        makeOrder(),
-        costumer,
-      );
+      await privateService.processPayment(payment.paymentId, makeOrder(), user);
 
       expect(applySpy).toHaveBeenCalledWith(manager, payment, recovered);
     });
@@ -662,7 +654,7 @@ describe('PaymentsService', () => {
       jest.spyOn(privateService, 'tryQueryPayin').mockResolvedValue(null);
 
       await expect(
-        privateService.processPayment(payment.paymentId, makeOrder(), costumer),
+        privateService.processPayment(payment.paymentId, makeOrder(), user),
       ).rejects.toBe(error);
     });
   });

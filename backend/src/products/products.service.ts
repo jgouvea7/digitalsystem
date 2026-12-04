@@ -16,12 +16,13 @@ export class ProductsService {
     private readonly productRepository: Repository<Product>,
   ) {}
 
-  async create(productDto: CreateProductDto) {
+  async create(productDto: CreateProductDto, sellerId?: string) {
     const price = this.parsePrice(productDto.price);
 
     return await this.productRepository.save({
       name: productDto.name,
       price: price.toFixed(2),
+      ...(sellerId ? { sellerId } : {}),
     });
   }
 
@@ -41,8 +42,12 @@ export class ProductsService {
     return product;
   }
 
-  async remove(id: string) {
+  async remove(id: string, requesterId?: string) {
     const product = await this.findOne(id);
+
+    if (product.sellerId && requesterId && product.sellerId !== requesterId) {
+      throw new NotFoundException('Produto não encontrado');
+    }
 
     try {
       return await this.productRepository.delete(product.productId);
