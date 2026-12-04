@@ -8,8 +8,9 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { UserRole } from '../enums/user-role.enum';
 
-export class CreateCostumerDto {
+export class CreateUserDto {
   @ApiProperty({ example: 'Cliente Exemplo' })
   @IsString()
   @IsNotEmpty()
@@ -24,6 +25,15 @@ export class CreateCostumerDto {
   @IsString()
   @MinLength(8)
   password!: string;
+
+  @ApiPropertyOptional({
+    example: UserRole.CUSTOMER,
+    enum: UserRole,
+    description: 'CUSTOMER compra; SELLER publica produtos e também compra',
+  })
+  @IsOptional()
+  @IsEnum(UserRole)
+  role?: UserRole;
 
   @ApiPropertyOptional({ example: '12345678909' })
   @IsOptional()

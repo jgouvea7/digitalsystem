@@ -1,4 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import type { AuthenticatedUser } from 'src/auth/types/authenticated-user.type';
+import { UserRole } from 'src/users/enums/user-role.enum';
 import { CreateProductDto } from './dto/create-product.dto';
 import { ProductsController } from './products.controller';
 import { ProductsService } from './products.service';
@@ -10,6 +12,12 @@ describe('ProductsController', () => {
     findOne: jest.fn(),
     remove: jest.fn(),
   };
+
+  const user = {
+    userId: 'user-id',
+    email: 'seller@example.com',
+    role: UserRole.SELLER,
+  } as AuthenticatedUser;
 
   const dto = {
     name: 'Produto',
@@ -30,13 +38,13 @@ describe('ProductsController', () => {
     controller = module.get<ProductsController>(ProductsController);
   });
 
-  it('delega a criação para o serviço', async () => {
+  it('delega a criação para o serviço com o seller autenticado', async () => {
     productsService.create.mockResolvedValue({ productId: 'product-id' });
 
-    await expect(controller.create(dto)).resolves.toEqual({
+    await expect(controller.create(user, dto)).resolves.toEqual({
       productId: 'product-id',
     });
-    expect(productsService.create).toHaveBeenCalledWith(dto);
+    expect(productsService.create).toHaveBeenCalledWith(dto, 'user-id');
   });
 
   it('delega a listagem para o serviço', async () => {
@@ -55,12 +63,15 @@ describe('ProductsController', () => {
     expect(productsService.findOne).toHaveBeenCalledWith('product-id');
   });
 
-  it('delega a remoção para o serviço', async () => {
+  it('delega a remoção para o serviço com o seller autenticado', async () => {
     productsService.remove.mockResolvedValue({ deleted: true });
 
-    await expect(controller.remove('product-id')).resolves.toEqual({
+    await expect(controller.remove(user, 'product-id')).resolves.toEqual({
       deleted: true,
     });
-    expect(productsService.remove).toHaveBeenCalledWith('product-id');
+    expect(productsService.remove).toHaveBeenCalledWith(
+      'product-id',
+      'user-id',
+    );
   });
 });

@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHmac, timingSafeEqual } from 'crypto';
-import { Costumer } from 'src/costumers/entities/costumer.entity';
+import { User } from 'src/users/entities/user.entity';
 import { Order } from 'src/orders/entities/order.entity';
 
 export interface PagsmilePayin {
@@ -32,7 +32,7 @@ export class PagsmileService {
 
   async createPayin(
     order: Order,
-    costumer: Costumer,
+    user: User,
     amount: string,
     outTradeNo: string,
   ) {
@@ -46,13 +46,13 @@ export class PagsmileService {
       content: 'Compra de ebooks',
       order_amount: amount,
       order_currency: 'BRL',
-      buyer_id: costumer.userId,
+      buyer_id: user.userId,
       customer: {
-        name: costumer.name,
-        email: costumer.email,
+        name: user.name,
+        email: user.email,
         identify: {
-          type: costumer.documentType,
-          number: costumer.document,
+          type: user.documentType,
+          number: user.document,
         },
       },
     });

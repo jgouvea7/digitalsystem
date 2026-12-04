@@ -64,6 +64,20 @@ describe('ProductsService', () => {
     );
   });
 
+  it('registra o seller que criou o produto', async () => {
+    (productRepository.save as jest.Mock).mockImplementation((data) =>
+      Promise.resolve(data),
+    );
+
+    await service.create({ name: 'Produto', price: 10 }, 'seller-id');
+
+    expect(productRepository.save).toHaveBeenCalledWith({
+      name: 'Produto',
+      price: '10.00',
+      sellerId: 'seller-id',
+    });
+  });
+
   it('retorna NotFound ao buscar produto inexistente', async () => {
     (productRepository.findOne as jest.Mock).mockResolvedValue(null);
 
@@ -98,5 +112,29 @@ describe('ProductsService', () => {
     (productRepository.delete as jest.Mock).mockRejectedValue(error);
 
     await expect(service.remove(product.productId)).rejects.toBe(error);
+  });
+
+  it('impede que um seller remova produto de outro', async () => {
+    (productRepository.findOne as jest.Mock).mockResolvedValue({
+      ...product,
+      sellerId: 'outro-seller',
+    });
+
+    await expect(
+      service.remove(product.productId, 'seller-id'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(productRepository.delete).not.toHaveBeenCalled();
+  });
+
+  it('permite que o seller remova o próprio produto', async () => {
+    (productRepository.findOne as jest.Mock).mockResolvedValue({
+      ...product,
+      sellerId: 'seller-id',
+    });
+    (productRepository.delete as jest.Mock).mockResolvedValue({ affected: 1 });
+
+    await service.remove(product.productId, 'seller-id');
+
+    expect(productRepository.delete).toHaveBeenCalledWith(product.productId);
   });
 });

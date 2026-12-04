@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHmac } from 'crypto';
-import { Costumer } from 'src/costumers/entities/costumer.entity';
+import { User } from 'src/users/entities/user.entity';
 import { Order } from 'src/orders/entities/order.entity';
 import { PagsmileService } from './pagsmile.service';
 
@@ -27,13 +27,13 @@ const order = {
   orderId: 'order-id',
 } as Order;
 
-const costumer = {
+const user = {
   userId: 'user-id',
   name: 'Cliente',
   email: 'cliente@example.com',
   document: '12345678909',
   documentType: 'CPF',
-} as Costumer;
+} as User;
 
 const originalFetch = global.fetch;
 const fetchMock = jest.fn();
@@ -71,7 +71,7 @@ describe('PagsmileService', () => {
 
       const result = await service.createPayin(
         order,
-        costumer,
+        user,
         '12.34',
         'out-trade-id',
       );
@@ -95,13 +95,13 @@ describe('PagsmileService', () => {
           notify_url: 'http://localhost/payments/notification',
           order_amount: '12.34',
           order_currency: 'BRL',
-          buyer_id: costumer.userId,
+          buyer_id: user.userId,
         }),
       );
       expect(body.timestamp).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
       expect(body.customer).toEqual({
-        name: costumer.name,
-        email: costumer.email,
+        name: user.name,
+        email: user.email,
         identify: { type: 'CPF', number: '12345678909' },
       });
     });
@@ -110,7 +110,7 @@ describe('PagsmileService', () => {
       delete configValues.PAGSMILE_APP_ID;
 
       await expect(
-        service.createPayin(order, costumer, '12.34', 'out-trade-id'),
+        service.createPayin(order, user, '12.34', 'out-trade-id'),
       ).rejects.toBeInstanceOf(ServiceUnavailableException);
       expect(fetchMock).not.toHaveBeenCalled();
 
@@ -121,7 +121,7 @@ describe('PagsmileService', () => {
       fetchMock.mockRejectedValue(new Error('network down'));
 
       await expect(
-        service.createPayin(order, costumer, '12.34', 'out-trade-id'),
+        service.createPayin(order, user, '12.34', 'out-trade-id'),
       ).rejects.toBeInstanceOf(ServiceUnavailableException);
     });
 
@@ -129,7 +129,7 @@ describe('PagsmileService', () => {
       fetchMock.mockResolvedValue(new Response('not-json', { status: 200 }));
 
       await expect(
-        service.createPayin(order, costumer, '12.34', 'out-trade-id'),
+        service.createPayin(order, user, '12.34', 'out-trade-id'),
       ).rejects.toBeInstanceOf(BadGatewayException);
     });
 
@@ -142,7 +142,7 @@ describe('PagsmileService', () => {
       );
 
       await expect(
-        service.createPayin(order, costumer, '12.34', 'out-trade-id'),
+        service.createPayin(order, user, '12.34', 'out-trade-id'),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
@@ -154,7 +154,7 @@ describe('PagsmileService', () => {
         );
 
         await expect(
-          service.createPayin(order, costumer, '12.34', 'out-trade-id'),
+          service.createPayin(order, user, '12.34', 'out-trade-id'),
         ).rejects.toBeInstanceOf(ServiceUnavailableException);
       },
     );
@@ -168,7 +168,7 @@ describe('PagsmileService', () => {
       );
 
       await expect(
-        service.createPayin(order, costumer, '12.34', 'out-trade-id'),
+        service.createPayin(order, user, '12.34', 'out-trade-id'),
       ).rejects.toBeInstanceOf(BadGatewayException);
     });
 
@@ -178,7 +178,7 @@ describe('PagsmileService', () => {
       );
 
       await expect(
-        service.createPayin(order, costumer, '12.34', 'out-trade-id'),
+        service.createPayin(order, user, '12.34', 'out-trade-id'),
       ).rejects.toBeInstanceOf(BadGatewayException);
     });
   });

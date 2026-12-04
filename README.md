@@ -1,6 +1,6 @@
 # Digital System API
 
-API REST para clientes, catálogo de ebooks, pedidos e pagamentos PIX.
+API REST para usuários, catálogo de ebooks, pedidos e pagamentos PIX.
 
 ## Objetivo
 
@@ -17,7 +17,16 @@ Disponibilizar o fluxo de uma loja digital: cadastro e autenticação, gerenciam
 - Jest, Supertest e ts-jest
 - Docker Compose
 
-A aplicação é modular por domínio: Auth, Costumers, Products, Orders e Payments. Controllers recebem requisições, DTOs definem e validam contratos, services concentram regras e entities representam a persistência.
+A aplicação é modular por domínio: Auth, Users, Products, Orders e Payments. Controllers recebem requisições, DTOs definem e validam contratos, services concentram regras e entities representam a persistência.
+
+## Usuários e permissões
+
+Todo cadastro é um `User` com uma `role`:
+
+- `CUSTOMER`: visualiza o catálogo e realiza pedidos/pagamentos.
+- `SELLER`: publica e remove os próprios produtos, e também pode comprar.
+
+A role é escolhida em `POST /users` (padrão `CUSTOMER`). Apenas `SELLER` pode criar (`POST /products`) ou remover (`DELETE /products/:id`) produtos, e cada seller só remove produtos que criou.
 
 ## Instalação e execução local
 
@@ -43,7 +52,7 @@ O `.env.example` contém exemplos sem segredos. Configure `NODE_ENV`, `PORT`, `D
 
 A integração escolhida é o PagSmile por questão de praticidade na documentação. Utilizando PIX:
 
-1. O cliente faz login em `POST /auth/login` e recebe JWT.
+1. O usuário faz login em `POST /auth/login` e recebe JWT.
 2. Um pedido é criado em `POST /orders` com os `productId` dos ebooks.
 3. `POST /payments` reserva a tentativa, calcula o valor pelo preço registrado e chama o pay-in PagSmile.
 4. A API retorna QR Code e URL de pagamento.
@@ -57,7 +66,7 @@ O fluxo possui proteção contra duplicidade, locks transacionais, idempotência
 
 Com a API em execução, acesse [Swagger UI](http://localhost:3000/docs). O JSON OpenAPI está em [docs-json](http://localhost:3000/docs-json).
 
-Para testar rotas protegidas, crie um cliente em `POST /costumers`, faça login, copie o `accessToken`, clique em `Authorize` e informe `Bearer <token>`.
+Para testar rotas protegidas, crie um usuário em `POST /users` (com `role: "SELLER"` se for publicar produtos), faça login, copie o `accessToken`, clique em `Authorize` e informe `Bearer <token>`.
 
 ## Testes
 

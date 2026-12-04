@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { UserRole } from 'src/users/enums/user-role.enum';
 
 export class CurrentUserResponseDto {
   @ApiProperty({
@@ -9,4 +10,7 @@ export class CurrentUserResponseDto {
 
   @ApiProperty({ example: 'cliente@example.com', format: 'email' })
   email!: string;
+
+  @ApiProperty({ example: UserRole.CUSTOMER, enum: UserRole })
+  role!: UserRole;
 }

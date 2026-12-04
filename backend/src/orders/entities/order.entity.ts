@@ -1,4 +1,4 @@
-import { Costumer } from 'src/costumers/entities/costumer.entity';
+import { User } from 'src/users/entities/user.entity';
 import { Payment } from 'src/payments/entities/payment.entity';
 import {
   Column,
@@ -31,11 +31,11 @@ export class Order {
   @Column()
   userId!: string;
 
-  @ManyToOne(() => Costumer, (costumer) => costumer.orders, {
+  @ManyToOne(() => User, (user) => user.orders, {
     onDelete: 'RESTRICT',
   })
   @JoinColumn({ name: 'userId' })
-  costumer!: Costumer;
+  user!: User;
 
   @OneToMany(() => OrderItem, (item) => item.order, {
     cascade: true,

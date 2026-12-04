@@ -10,7 +10,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Costumer } from 'src/costumers/entities/costumer.entity';
+import { User } from 'src/users/entities/user.entity';
 import { Order } from 'src/orders/entities/order.entity';
 import { OrdersService } from 'src/orders/orders.service';
 import { DataSource, EntityManager, In, Repository } from 'typeorm';
@@ -45,8 +45,8 @@ export class PaymentsService {
   constructor(
     @InjectRepository(Payment)
     private readonly paymentRepository: Repository<Payment>,
-    @InjectRepository(Costumer)
-    private readonly costumerRepository: Repository<Costumer>,
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
     private readonly ordersService: OrdersService,
     private readonly pagsmileService: PagsmileService,
     private readonly dataSource: DataSource,
@@ -57,16 +57,16 @@ export class PaymentsService {
     userId: string,
     createPaymentDto: CreatePaymentDto,
   ): Promise<Payment> {
-    const costumer = await this.costumerRepository.findOne({
+    const user = await this.userRepository.findOne({
       where: { userId },
     });
 
-    if (!costumer) {
-      throw new NotFoundException('Costumer não encontrado');
+    if (!user) {
+      throw new NotFoundException('Usuário não encontrado');
     }
 
-    if (!costumer.document || !costumer.documentType) {
-      throw new BadRequestException('Costumer sem CPF/CNPJ cadastrado');
+    if (!user.document || !user.documentType) {
+      throw new BadRequestException('Usuário sem CPF/CNPJ cadastrado');
     }
 
     const reservation = await this.reservePayment(
@@ -84,7 +84,7 @@ export class PaymentsService {
       return await this.processPayment(
         reservation.payment.paymentId,
         reservation.order,
-        costumer,
+        user,
       );
     } catch (error) {
       await this.markUnknown(reservation.payment.paymentId);
@@ -337,7 +337,7 @@ export class PaymentsService {
   private async processPayment(
     paymentId: string,
     order: Order,
-    costumer: Costumer,
+    user: User,
   ): Promise<Payment> {
     return this.dataSource.transaction(async (manager) => {
       const payment = await manager.findOne(Payment, {
@@ -361,7 +361,7 @@ export class PaymentsService {
       try {
         response = await this.pagsmileService.createPayin(
           order,
-          costumer,
+          user,
           payment.amount,
           payment.outTradeNo,
         );
