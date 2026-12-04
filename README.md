@@ -44,8 +44,6 @@ Crie `backend/.env` a partir de `backend/.env.example` e execute `docker compose
 
 O padrão é PostgreSQL em `localhost:5432`, banco `digitalsystem`, usuário `postgres` e senha `postgres`. Esses valores podem ser substituídos no `.env`. Testes E2E usam `digitalsystem_test`.
 
-Ao atualizar uma base existente criada antes da separação `Costumer`/`User`, renomeie a tabela antes de subir a aplicação para preservar os dados: `ALTER TABLE "costumer" RENAME TO "users";`. O TypeORM então adiciona a coluna `role` (padrão `CUSTOMER`) e `product.sellerId`.
-
 ## Variáveis de ambiente
 
 O `.env.example` contém exemplos sem segredos. Configure `NODE_ENV`, `PORT`, `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `PAGSMILE_APP_ID`, `PAGSMILE_SECURITY_KEY`, `PAGSMILE_BASE_URL`, `PAGSMILE_NOTIFY_URL`, `PAGSMILE_TIMEZONE` e `PAGSMILE_RECONCILE_DELAY_MS`. Nunca versione `.env`, chaves PagSmile ou o segredo JWT.
